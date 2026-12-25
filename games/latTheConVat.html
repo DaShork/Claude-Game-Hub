@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lật Thẻ Bài Con Vật</title>
+<meta name="claude:search" content="Trò chơi lật thẻ con vật cho trẻ nhà trẻ do cô giáo điều khiển trên màn hình lớn. Lật, đọc lại và xáo 20 thẻ theo chủ đề, có giọng đọc tiếng Việt và âm thanh. Nền kem, hình và chữ rất lớn.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--kem:#fff3d9;--giay:#fffdf7;--muc:#3d2a20;--cam:#f07a2b;--la:#2f8f6b;--troi:#2d78b5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body,#root{height:100%;margin:0}
+body{background:var(--kem);color:var(--muc);font-family:'Baloo 2','Nunito',system-ui,sans-serif;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer;border:3px solid var(--muc);border-radius:99px;background:var(--giay)}
+button:focus-visible{outline:5px solid var(--troi);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.app{height:100%;display:flex;flex-direction:column;padding:1.5vmin 2vmin;gap:1.5vmin}
+.themes{display:flex;gap:1vmin;flex-wrap:wrap;justify-content:center}
+.themes button{font-size:max(16px,2.4vmin);padding:.2em 1em}
+.themes button[aria-pressed=true]{background:var(--muc);color:var(--giay)}
+.board{flex:1;min-height:0;display:grid;grid-template-columns:1fr 2fr;gap:3vmin;align-items:center;justify-items:center}
+.left{display:flex;flex-direction:column;align-items:center;gap:3vmin}
+.deck{position:relative;width:min(24vw,42vh);aspect-ratio:3/4}
+.back{position:absolute;inset:0;border-radius:3vmin;background:var(--cam) radial-gradient(#ffd27a 12%,transparent 13%) 0 0/4vmin 4vmin;border:1vmin solid var(--giay);box-shadow:0 0 0 3px var(--muc);display:grid;place-items:center;font-size:min(10vw,15vh)}
+.empty{position:absolute;inset:0;border:4px dashed var(--muc);border-radius:3vmin;opacity:.35}
+.count{font-size:max(22px,4.5vmin)}
+.stage{width:100%;height:100%;display:grid;place-items:center;min-height:0}
+.big{width:min(58vw,66vh);height:min(72vh,100%);perspective:1600px;transform-origin:center;position:relative;z-index:2}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:var(--giay);border:1.4vmin solid var(--la);border-radius:4vmin;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1vmin}
+.rear{transform:rotateY(180deg)}
+.animal{font-size:min(32vw,40vh);line-height:1.15;display:block;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.name{font-size:min(6.5vw,9vh);line-height:1.3}
+.hint{font-size:max(22px,4vmin);text-align:center;max-width:18em}
+.bar{display:flex;gap:2vmin;justify-content:center;flex-wrap:wrap}
+.bar button{font-size:max(20px,3.8vmin);padding:.25em 1.2em;box-shadow:0 .7vmin 0 var(--muc)}
+.bar button:active{transform:translateY(.5vmin);box-shadow:none}
+.bar .go{background:var(--cam)}
+kbd{font:600 .55em system-ui;margin-left:.6em;border:2px solid;border-radius:6px;padding:0 .4em}
+.note{text-align:center;font-size:15px;font-weight:600}
+.shake{animation:shake .25s 4}
+@keyframes shake{25%{transform:translateX(-2vmin) rotate(-8deg)}75%{transform:translateX(2vmin) rotate(8deg)}}
+.ghost{position:fixed;width:14vmin;height:19vmin;z-index:5;pointer-events:none}
+.ghost .back{font-size:6vmin}
+.party{position:fixed;inset:0;background:#3d2a20aa;display:grid;place-items:center;z-index:9;padding:4vmin}
+.party div{background:var(--giay);border-radius:4vmin;padding:5vmin;text-align:center;font-size:max(28px,6vmin)}
+.party button{font-size:.6em;padding:.2em 1.2em}
+@media (orientation:portrait){.board{grid-template-columns:1fr;grid-template-rows:auto 1fr}.deck{width:18vh}.big{width:90vw;height:100%}}
+</style>
+</head>
+<body>
+<div id="root">Đang tải trò chơi…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useRef,useEffect,useLayoutEffect}=React, h=React.createElement;
+const list=(t,s)=>s.split(',').map(x=>{const [e,n]=x.split(' ');return {t,e,n:'Con '+n.replace(/_/g,' ')}});
+const ALL=[
+ ...list('nuoi','🐱 mèo,🐶 chó,🐔 gà,🦆 vịt,🐷 lợn,🐮 bò,🐴 ngựa'),
+ ...list('rung','🐘 voi,🐒 khỉ,🦒 hươu_cao_cổ,🐯 hổ,🐻 gấu,🐰 thỏ,🐝 ong'),
+ ...list('nuoc','🐟 cá,🐢 rùa,🦀 cua,🐬 cá_heo,🐙 bạch_tuộc,🐸 ếch')];
+const THEMES=[['all','Tất cả'],['nuoi','Động vật nuôi'],['rung','Động vật trong rừng'],['nuoc','Động vật dưới nước']];
+const mix=t=>{const a=ALL.filter(c=>t==='all'||c.t===t);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let ac;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}return ac}
+function swish(at=0,dur=.35,vol=.25){const a=audio();if(!a)return;const t=a.currentTime+at,b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(3500,t+dur);g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t)}
+function ting(at=0,freq=1320){const a=audio();if(!a)return;const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.6)}
+
+const synth=window.speechSynthesis;
+const viVoice=()=>synth&&synth.getVoices().find(v=>/^vi/i.test(v.lang));
+function say(text){if(!synth)return;synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='vi-VN';const v=viVoice();if(v)u.voice=v;u.rate=.75;u.pitch=1.15;synth.speak(u)}
+
+const Back=()=>h('div',{className:'back'},'🐾');
+
+function App(){
+ const [theme,setTheme]=useState('all');
+ const [deck,setDeck]=useState(()=>mix('all'));
+ const [card,setCard]=useState(null);
+ const [n,setN]=useState(0);
+ const [busy,setBusy]=useState(false);
+ const [done,setDone]=useState(false);
+ const [noVoice,setNoVoice]=useState(false);
+ const lock=useRef(false), deckEl=useRef(), bigEl=useRef(), animalEl=useRef(), keys=useRef();
+
+ useEffect(()=>{const check=()=>setNoVoice(!viVoice());const id=setTimeout(check,1500);synth&&synth.addEventListener&&synth.addEventListener('voiceschanged',check);return()=>clearTimeout(id)},[]);
+
+ function hold(ms,then){lock.current=true;setBusy(true);setTimeout(()=>{lock.current=false;setBusy(false);then&&then()},ms)}
+
+ function flip(){
+  if(lock.current||done)return;
+  if(!deck.length){setDone(true);ting(0,880);ting(.15,1100);ting(.3,1320);say('Hoan hô! Cả lớp đã xem hết bộ thẻ rồi!');return}
+  synth&&synth.cancel();
+  const c=deck[0];setDeck(deck.slice(1));setCard(c);setN(n+1);
+  swish();ting(.7);
+  hold(950,()=>say(c.n+'!'));
+ }
+ function replay(){
+  if(lock.current||!card||done)return;
+  say(card.n+'!');ting();
+  animalEl.current.animate([{transform:'none'},{transform:'translateY(-7%) scale(1.12) rotate(-7deg)'},{transform:'none'},{transform:'translateY(-7%) scale(1.12) rotate(7deg)'},{transform:'none'}],{duration:800,iterations:2});
+ }
+ function shuffle(t=theme){
+  if(lock.current)return;
+  synth&&synth.cancel();
+  const to=deckEl.current.getBoundingClientRect();
+  if(card){const from=bigEl.current.getBoundingClientRect();
+   for(let i=0;i<6;i++){const g=document.createElement('div');g.className='ghost';g.innerHTML='<div class="back">🐾</div>';document.body.appendChild(g);
+    g.style.left=from.left+from.width/2+'px';g.style.top=from.top+from.height/3+'px';
+    const a=g.animate([{transform:'none'},{transform:`translate(${to.left-from.left-from.width/2+to.width/4}px,${to.top-from.top-from.height/3+to.height/4}px) rotate(${i%2?360:-360}deg)`}],{duration:600,delay:i*80,fill:'both',easing:'ease-in-out'});
+    a.onfinish=()=>g.remove();}}
+  for(let i=0;i<9;i++)swish(i*.11,.12,.3);
+  deckEl.current.classList.add('shake');
+  setTheme(t);setCard(null);setDone(false);setDeck(mix(t));
+  hold(1100,()=>{deckEl.current.classList.remove('shake');ting()});
+ }
+
+ useLayoutEffect(()=>{
+  const el=bigEl.current;if(!card||!el)return;
+  const a=deckEl.current.getBoundingClientRect(),b=el.getBoundingClientRect();
+  const o={duration:900,easing:'cubic-bezier(.35,.1,.25,1)'};
+  el.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],o);
+  el.firstChild.animate([{transform:'rotateY(180deg)'},{transform:'rotateY(0deg)'}],o);
+ },[n]);
+
+ keys.current={Space:flip,KeyR:replay,KeyS:()=>shuffle()};
+ useEffect(()=>{
+  const down=e=>{const f=keys.current[e.code];if(!f||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();if(!e.repeat)f()};
+  const up=e=>{if(e.code==='Space')e.preventDefault()};
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);
+  return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)};
+ },[]);
+
+ const btn=(label,key,fn,off,cls)=>h('button',{className:cls,disabled:off,onClick:e=>{e.currentTarget.blur();fn()}},label,h('kbd',null,key));
+
+ return h('div',{className:'app'},
+  h('div',{className:'themes'},THEMES.map(([k,l])=>h('button',{key:k,'aria-pressed':theme===k,disabled:busy,onClick:e=>{e.currentTarget.blur();shuffle(k)}},l))),
+  h('div',{className:'board'},
+   h('div',{className:'left'},
+    h('div',{className:'deck',ref:deckEl,onClick:flip},
+     deck.length?[10,5,0].slice(-Math.min(3,deck.length)).map(d=>h('div',{key:d,style:{position:'absolute',inset:0,transform:`translate(${d}px,${d}px)`}},h(Back))):h('div',{className:'empty'})),
+    h('div',{className:'count'},deck.length?`Còn ${deck.length} thẻ`:'Hết thẻ rồi')),
+   h('div',{className:'stage'},
+    card?h('div',{className:'big',key:n,ref:bigEl,onClick:replay},
+      h('div',{className:'inner'},
+       h('div',{className:'face front','aria-live':'polite'},
+        h('span',{className:'animal',ref:animalEl},card.e),
+        h('div',{className:'name'},card.n.toLocaleUpperCase('vi'))),
+       h('div',{className:'face rear'},h(Back))))
+    :h('div',{className:'hint'},'Đố các bé, bạn nào đang trốn? Cô bấm “Lật thẻ” nhé!'))),
+  h('div',{className:'bar'},
+   btn('Lật thẻ','Space',flip,busy,'go'),
+   btn('Đọc lại','R',replay,busy||!card),
+   btn('Xáo bài','S',()=>shuffle(),busy)),
+  noVoice&&h('div',{className:'note'},'Máy này chưa có giọng đọc tiếng Việt, cô đọc tên con vật giúp các bé nhé.'),
+  done&&h('div',{className:'party',role:'dialog'},h('div',null,
+   '🎉 Hoan hô! 🎉',h('br'),'Cả lớp đã xem hết bộ thẻ!',h('br'),
+   h('button',{onClick:()=>shuffle()},'Chơi lại (S)'))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khu Vườn Học Vui - Trò Chơi Tương Tác Mầm Non</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-title">
+      <h1>Trò chơi tương tác cho trẻ 25-36 tháng</h1>
+      <p>Giáo viên: Nguyễn Hồng Ngọc</p>
+    </div>
+    <div class="teacher-controls">
+      <button class="btn-fullscreen" onclick="toggleFullScreen()">⛶ Toàn màn hình</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="games-grid" id="gamesGrid">
+      <!-- Danh sách game sẽ tự động hiển thị tại đây -->
+    </div>
+  </main>
+
+  <footer>
+    Góc học tập tương tác của lớp • Nhấn F11 để trình chiếu toàn màn hình
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * DANH SÁCH CÁC TRÒ CHƠI (CÔ GIÁO CHỈ CẦN SỬA / THÊM Ở ĐÂY)
+     * - fileName: Tên file đặt trong thư mục "games/" (viết theo kiểu camelCase)
+     * - active: true (đã sẵn sàng chơi) | false (hiển thị "Sắp ra mắt")
+     * =========================================================================
+     */
+    const GAMES_DATA = [
+      {
+        title: "Phân Loại Con Vật",
+        description: "Kéo thả các bạn động vật trên băng chuyền vào đúng ô Có cánh hoặc Không cánh.",
+        icon: "🦆",
+        category: "Nhận biết đặc điểm",
+        fileName: "phanLoaiConVat.html",
+        accent: "#3B82F6",
+        accentLight: "#DBEAFE",
+        accentDark: "#1D4ED8",
+        active: true
+      },
+      {
+        title: "Vòng Quay Đồ Vật",
+        description: "Quay vòng quay may mắn để gọi tên đồ dùng quen thuộc và nhận biết màu sắc.",
+        icon: "🎡",
+        category: "Đồ vật & Màu sắc",
+        fileName: "vongQuayConVat.html",
+        accent: "#10B981",
+        accentLight: "#D1FAE5",
+        accentDark: "#047857",
+        active: true
+      },
+      {
+        title: "Đố Vui Con Vật",
+        description: "Lắng nghe câu đố tiếng kêu và chọn đúng hình ảnh bạn động vật tương ứng.",
+        icon: "🐶",
+        category: "Âm thanh & Tư duy",
+        fileName: "doVuiConVat.html",
+        accent: "#F59E0B",
+        accentLight: "#FEF3C7",
+        accentDark: "#B45309",
+        active: true
+      },
+      {
+        title: "Lật Thẻ Bài Con Vật",
+        description: "Xáo bài và lật mở từng thẻ hình động vật ngộ nghĩnh kèm giọng đọc phát âm.",
+        icon: "🃏",
+        category: "Từ vựng hình ảnh",
+        fileName: "latTheConVat.html",
+        accent: "#EC4899",
+        accentLight: "#FCE7F3",
+        accentDark: "#BE185D",
+        active: true
+      }
+    ];
+
+    function renderGames() {
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = "";
+
+      GAMES_DATA.forEach(game => {
+        const card = document.createElement("div");
+        card.className = `game-card ${game.active ? "" : "coming-soon"}`;
+        card.style.setProperty("--accent", game.accent);
+        card.style.setProperty("--accent-light", game.accentLight);
+        card.style.setProperty("--accent-dark", game.accentDark);
+
+        const gamePath = `games/${game.fileName}`;
+        const buttonText = game.active ? "▶ CHƠI NGAY" : "SẮP RA MẮT";
+
+        card.innerHTML = `
+          <span class="game-badge">${game.category}</span>
+          <div class="game-icon">${game.icon}</div>
+          <h2 class="game-title">${game.title}</h2>
+          <p class="game-desc">${game.description}</p>
+          <a href="${game.active ? gamePath : "#"}" class="btn-play">${buttonText}</a>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.log("Không thể bật toàn màn hình:", err);
+        });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+
+    renderGames();
+  </script>
+</body>
+</html>

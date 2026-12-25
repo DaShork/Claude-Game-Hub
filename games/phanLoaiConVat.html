@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bé phân loại con vật</title>
+<meta name="claude:search" content="Trò chơi kéo thả cho bé mầm non nhận biết đặc điểm con vật. Bé kéo thẻ con vật từ băng chuyền vào một trong hai rổ, có giọng đọc và pháo hoa sao. Dành cho TV tương tác và máy chiếu.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#cdeeff;--ink:#17324d;--card:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sky:#bfe2f5}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body,#root{width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{background:var(--sky);color:var(--ink);font-family:'Baloo 2','Nunito',system-ui,sans-serif;font-weight:800}
+.app{position:fixed;inset:0;overflow:hidden;touch-action:none}
+.hud{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:11vh;display:flex;align-items:center;justify-content:space-between;padding:0 2vw;gap:1vw}
+button{font:inherit;color:var(--ink);background:#fff;border:0;border-radius:99px;padding:.3em 1em;font-size:max(14px,2.6vh);box-shadow:0 4px 0 #8fbdd8;touch-action:none}
+button.on{background:#17324d;color:#fff}
+.stars{font-size:5vh;white-space:nowrap}
+.belt{position:absolute;left:0;right:0;top:40vh;height:8vh;background:repeating-linear-gradient(90deg,#66788c 0 5vh,#57687b 5vh 10vh);border-block:1.2vh solid #394a5d}
+.card{position:absolute;left:0;top:0;width:var(--s);height:var(--s);z-index:3;touch-action:none;cursor:grab}
+.card.back{transition:transform .9s cubic-bezier(.3,1.2,.5,1)}
+.card.drag{z-index:9}
+.face{width:100%;height:100%;border-radius:22%;background:radial-gradient(circle at 35% 25%,#fff,#fff3c4);box-shadow:0 1.6vh 0 #e2b94f,0 3vh 3vh #17324d55,inset 0 -1vh 2vh #f6d77088;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:bob 3s ease-in-out infinite}
+.drag .face{animation:none;transform:scale(1.08) rotate(-4deg)}
+.face b{font-size:calc(var(--s)*.56);line-height:1.15;font-weight:400;filter:drop-shadow(0 1vh .6vh #0004)}
+.face span{font-size:calc(var(--s)*.13);line-height:1.2}
+@keyframes bob{50%{transform:perspective(600px) rotateY(12deg) translateY(-1vh)}}
+.bin{position:absolute;top:54vh;bottom:calc(2vh + env(safe-area-inset-bottom,0px));width:47vw;border-radius:6vh;border:1.4vh solid;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bin.l{left:2vw;background:#d6e8ff;border-color:#5b97e0}
+.bin.r{right:2vw;background:#ffe5c7;border-color:#ee9a45}
+.bin i{font-style:normal;font-size:min(17vh,13vw);line-height:1.2}
+.bin strong{font-size:min(8vh,5.4vw);line-height:1.2}
+.bin.hint{animation:blink 1s infinite}
+@keyframes blink{50%{box-shadow:0 0 0 2vh #ffe600,0 0 8vh 3vh #ffe600}}
+.arrow{position:absolute;top:-11vh;font-size:11vh;animation:jump .8s infinite;z-index:8;pointer-events:none}
+@keyframes jump{50%{transform:translateY(3vh)}}
+.fx{position:fixed;font-size:6vh;pointer-events:none;z-index:20;animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(360deg);opacity:0}}
+.start{position:absolute;inset:0;z-index:30;background:#cdeeffee;display:grid;place-content:center}
+.start button{font-size:8vh;box-shadow:0 1.2vh 0 #8fbdd8}
+</style></head><body><div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h=React.createElement,{useState,useRef,useEffect}=React;
+// tên, hình, cánh, dưới nước (null = cả hai), số chân (0 = không xét)
+const ZOO=[["bò","🐄",0,0,4],["chim ưng","🦅",1,0,2],["cá vàng","🐠",0,1,0],["heo","🐖",0,0,4],["chim sẻ","🐦",1,0,2],["vịt","🦆",1,null,2],["chó","🐕",0,0,4],["bướm","🦋",1,0,0],["mèo","🐈",0,0,4],["ong","🐝",1,0,0],["gà","🐓",1,0,2],["thỏ","🐇",0,0,4],["voi","🐘",0,0,4],["cá heo","🐬",0,1,0],["cá voi","🐳",0,1,0],["bạch tuộc","🐙",0,1,0]].map(([name,icon,wing,water,legs])=>({name,icon,wing,water,legs}));
+const SETS=[
+ {label:"Cánh",bins:[["CÓ CÁNH","🪽","có cánh"],["KHÔNG CÁNH","🐾","không có cánh"]],side:a=>a.wing?0:1},
+ {label:"Nơi sống",bins:[["DƯỚI NƯỚC","🌊","sống dưới nước"],["TRÊN CẠN","🌳","sống trên cạn"]],side:a=>a.water===null?null:a.water?0:1},
+ {label:"Số chân",bins:[["2 CHÂN","🦶🦶","có hai chân"],["4 CHÂN","🐾🐾","có bốn chân"]],side:a=>a.legs===2?0:a.legs===4?1:null}
+];
+let ac;
+function tone(freqs,vol,gap){if(!ac)return;freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*gap;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.55)})}
+function say(text,rate){const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="vi-VN";u.rate=rate;const v=s.getVoices().find(v=>v.lang.toLowerCase().startsWith("vi"));if(v)u.voice=v;s.speak(u)}
+function burst(x,y){for(let i=0;i<22;i++){const e=document.createElement("span");e.className="fx";e.textContent=["⭐","✨","🌟"][i%3];e.style.left=x+"px";e.style.top=y+"px";const a=i/22*6.283,r=innerHeight*(.15+Math.random()*.25);e.style.setProperty("--x",Math.cos(a)*r+"px");e.style.setProperty("--y",Math.sin(a)*r+"px");document.body.appendChild(e);setTimeout(()=>e.remove(),1000)}}
+function pick(set,used){const ok=ZOO.filter(a=>SETS[set].side(a)!==null&&!used.includes(a.name));const n=[0,0];used.forEach(u=>{const s=SETS[set].side(ZOO.find(a=>a.name===u));n[s]++});const want=n[0]<=n[1]?0:1,pref=ok.filter(a=>SETS[set].side(a)===want),list=pref.length?pref:ok;return list[Math.random()*list.length|0]}
+const size=()=>Math.min(innerHeight*.28,innerWidth*.23);
+
+function Game({set,onStar}){
+ const S=useRef(size()),gap=()=>S.current*1.25;
+ const count=()=>Math.min(8,Math.ceil(innerWidth/gap())+1);
+ const items=useRef(null),els=useRef([]),drags=useRef(new Map()),wrong=useRef(new Map()),timers=useRef([]);
+ if(!items.current){const used=[];items.current=Array.from({length:count()},(_,i)=>{const a=pick(set,used);used.push(a.name);return{a,x:i*gap(),key:i,gone:false,dx:null,dy:0}})}
+ const[,setTick]=useState(0),redraw=()=>setTick(t=>t+1);
+ const later=(f,ms)=>timers.current.push(setTimeout(f,ms));
+ const home=()=>innerHeight*.32-S.current/2;
+ const place=i=>{const it=items.current[i],e=els.current[i];if(e)e.style.transform=`translate(${it.dx??it.x}px,${it.dx===null?home():it.dy}px)`};
+ useEffect(()=>{let raf,last=performance.now();
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const L=items.current.length*gap();
+   items.current.forEach((it,i)=>{if(!wrong.current.size){it.x+=innerWidth*.035*dt;if(it.x>L-gap())it.x-=L}place(i)});raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+  const resize=()=>{const old=gap();S.current=size();items.current.forEach(it=>it.x*=gap()/old);document.documentElement.style.setProperty("--s",S.current+"px")};
+  resize();addEventListener("resize",resize);
+  return()=>{cancelAnimationFrame(raf);removeEventListener("resize",resize);timers.current.forEach(clearTimeout);window.speechSynthesis&&speechSynthesis.cancel()}},[]);
+
+ const down=(e,i)=>{const it=items.current[i];if(it.gone||it.dx!==null)return;const el=els.current[i],r=el.getBoundingClientRect();el.setPointerCapture(e.pointerId);el.classList.remove("back");el.classList.add("drag");it.dx=r.left;it.dy=r.top;drags.current.set(e.pointerId,{i,ox:e.clientX-r.left,oy:e.clientY-r.top,y0:e.clientY});place(i)};
+ const release=(id,i)=>{const it=items.current[i],el=els.current[i];drags.current.delete(id);el.classList.remove("drag");el.classList.add("back");it.dx=null;place(i);later(()=>el.classList.remove("back"),950)};
+ const drop=(id,i)=>{const it=items.current[i],s=S.current,cx=it.dx+s/2,cy=it.dy+s/2,chosen=cx<innerWidth/2?0:1,right=SETS[set].side(it.a),text=SETS[set].bins[right][2];
+  if(chosen===right){drags.current.delete(id);it.gone=true;it.dx=null;els.current[i].classList.remove("drag");wrong.current.delete(i);tone([880,1320,1760],.25,.1);burst(cx,cy);onStar();say(`Hoan hô! Con ${it.a.name} ${text}`,.95);redraw();
+   later(()=>{it.a=pick(set,items.current.map(x=>x.a.name));it.gone=false;redraw()},1800)}
+  else{wrong.current.set(i,right);it.x=Math.max(0,Math.min(it.x,innerWidth-s));release(id,i);tone([440,370],.12,.22);say(`Chưa đúng rồi, con ${it.a.name} ${text}, bé kéo vào ô bên ${right?"phải":"trái"} nhé`,.75);redraw()}};
+ const move=e=>{const d=drags.current.get(e.pointerId);if(!d)return;const it=items.current[d.i];it.dx=e.clientX-d.ox;it.dy=e.clientY-d.oy;place(d.i);
+  if(e.clientY-d.y0>40&&it.dy+S.current*.85>innerHeight*.54)drop(e.pointerId,d.i)};
+ const up=e=>{const d=drags.current.get(e.pointerId);if(d)release(e.pointerId,d.i)};
+ const hints=[...wrong.current.values()];
+ return h(React.Fragment,null,
+  h("div",{className:"belt"}),
+  SETS[set].bins.map(([title,icon],k)=>h("div",{key:k,className:`bin ${k?"r":"l"} ${hints.includes(k)?"hint":""}`},hints.includes(k)&&h("div",{className:"arrow"},"⬇️"),h("i",null,icon),h("strong",null,title))),
+  items.current.map((it,i)=>h("div",{key:it.key,ref:e=>els.current[i]=e,className:"card",style:{visibility:it.gone?"hidden":"visible"},onPointerDown:e=>down(e,i),onPointerMove:move,onPointerUp:up,onPointerCancel:up,onLostPointerCapture:up},h("div",{className:"face"},h("b",null,it.a.icon),h("span",null,it.a.name)))));
+}
+function App(){
+ const[set,setSet]=useState(0),[stars,setStars]=useState(0),[go,setGo]=useState(false);
+ const start=()=>{try{ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}say("Mình cùng chơi nào",.85);setGo(true)};
+ const full=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{})};
+ return h("div",{className:"app"},
+  h("div",{className:"hud"},h("div",{style:{display:"flex",gap:"1vw"}},SETS.map((s,k)=>h("button",{key:k,className:k===set?"on":"",onClick:()=>setSet(k)},s.label)),h("button",{onClick:full,"aria-label":"Toàn màn hình"},"⛶")),h("div",{className:"stars"},"⭐ "+stars)),
+  go&&h(Game,{key:set,set,onStar:()=>setStars(n=>n+1)}),
+  !go&&h("div",{className:"start"},h("button",{onClick:start},"▶ Bắt đầu chơi")));
+}
+["touchmove","gesturestart","contextmenu","dblclick","wheel","dragstart"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script></body></html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Vòng Quay Nhận Biết</title>
+<meta name="claude:search" content="Game vòng quay giáo dục cho trẻ 25–36 tháng, giáo viên trình chiếu cho cả lớp. Quay để nhận biết đồ dùng, phương tiện giao thông, trái cây và màu sắc, có âm thanh và giọng đọc tiếng Việt.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#bfe6ff;--ink:#17324d;--card:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#132a45;--ink:#eef7ff;--card:#1f3d60}}
+:root[data-theme=dark]{--bg:#132a45;--ink:#eef7ff;--card:#1f3d60}
+*{box-sizing:inherit}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:10px;gap:8px}
+header{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:clamp(20px,3vw,34px)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+button{font:800 18px 'Baloo 2',system-ui,sans-serif;border:0;border-radius:99px;padding:6px 16px;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:0 4px 0 #0003}
+button[aria-pressed=true]{background:#ff7a00;color:#fff}
+button:focus-visible{outline:4px solid #ffd000}
+.stage{position:relative;width:min(96vw,calc(100vh - 130px),900px);min-width:280px;aspect-ratio:1;margin:auto}
+.wheel{width:100%;height:100%;filter:drop-shadow(0 16px 0 #0003)}
+.spin{position:absolute;left:39%;top:39%;width:22%;height:22%;border-radius:50%;font-size:clamp(20px,4.5vmin,46px);padding:0;background:radial-gradient(circle at 35% 30%,#ff8a80,#d50000);color:#fff;border:6px solid #fff;box-shadow:0 8px 0 #8e0000}
+.spin:disabled{filter:saturate(.6)}
+.pin{position:absolute;left:45%;top:-2%;width:10%}
+.over{position:fixed;inset:0;background:#0a1c30d9;display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+.box{position:relative;background:var(--card);border:14px solid;border-radius:40px;text-align:center;padding:12px 32px 24px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.box svg{width:min(70vw,52vh);display:block;margin:auto;background:#fff;border-radius:50%}
+.box h2{margin:4px 0 12px;font-size:clamp(30px,7vmin,64px);line-height:1.2}
+.box button{font-size:clamp(22px,4vmin,34px);margin:4px 8px;padding:8px 28px}
+.star{position:absolute;font-size:44px;color:#ffd600;animation:tw 1s infinite alternate;text-shadow:0 0 10px #fff}
+@keyframes pop{from{transform:scale(.2)}}
+@keyframes tw{from{transform:scale(.3) rotate(0);opacity:.3}to{transform:scale(1.3) rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.box,.star{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const {createElement:h,useState,useRef,useEffect}=React;
+const C={"cam":"#ff8a00","xanh dương":"#1e7bf0","đỏ":"#e82c2c","vàng":"#ffd000","xanh lá":"#27a844","tím":"#8e44d6","hồng":"#ff5fa8","nâu":"#96592b","xám":"#8a949e","xanh ngọc":"#12bfae","xanh lá mạ":"#9ccc2f","xanh rêu":"#5f7d2a"};
+// Hình vẽ: r=khối chữ nhật bo góc, c=hình tròn, p=đường kín, l=nét
+const r=(x,y,w,ht,f='M',rx=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${rx}" fill="${f}"/>`;
+const c=(x,y,q,f='M')=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${f}"/>`;
+const p=(d,f='M')=>`<path d="${d}" fill="${f}"/>`;
+const l=(d,s='#222',w=4)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}"/>`;
+const W='#fff',K='#333',G='#2e9e3f';
+const wh=(x,y,q=10)=>c(x,y,q,K)+c(x,y,q/3,W);
+const eyes=(y)=>c(40,y,4,K)+c(60,y,4,K);
+const T={
+'Đồ dùng':[
+['Con robot','cam',l('M50 20V8')+c(50,8,5)+r(28,20,44,34)+c(40,35,7,W)+c(60,35,7,W)+eyes(35)+r(42,44,16,4,K,2)+r(32,57,36,27)+r(17,58,12,24)+r(71,58,12,24)+r(35,84,11,12)+r(54,84,11,12)+c(50,70,6,W)],
+['Bình nước','xanh dương',r(40,6,20,14,K)+r(36,18,28,10,W,3)+r(28,28,44,66,'M',14)+r(28,48,44,22,W,0)+p('M50 50q14 16 0 17q-14 -1 0 -17')],
+['Quả bóng','đỏ',c(50,50,42)+l('M10 40Q50 62 90 40',W,8)+c(34,27,8,W)],
+['Chiếc mũ','vàng',p('M18 66Q18 20 50 20T82 66Z')+r(8,62,84,14,'M',7)+r(20,52,60,9,'#e82c2c',0)+c(50,19,6)],
+['Đôi giày','xanh lá',[0,34].map(y=>p(`M12 ${24+y}h28q6 16 30 18q20 2 18 18H12Z`)+r(12,52+y,76,8,W,3)+l(`M42 ${34+y}l8 -6M50 ${39+y}l8 -6`)).join('')],
+['Cái cốc','tím',l('M70 38q24 0 20 20t-24 18','#222',11)+l('M70 38q24 0 20 20t-24 18','M',6)+p('M18 24h56l-4 62q-2 8 -12 8H34q-10 0 -12 -8Z')+r(18,20,56,9)+c(46,56,11,W)],
+['Xe ô tô','hồng',p('M8 70V50l16 -3 12 -21h30l14 21 12 5v18Z')+p('M38 32h12v15H28Z',W)+p('M55 32h9l10 15H55Z',W)+wh(28,72,12)+wh(72,72,12)],
+['Gấu bông','nâu',c(28,18,12)+c(72,18,12)+c(20,62,10)+c(80,62,10)+c(50,72,24)+c(32,90,10)+c(68,90,10)+c(50,35,26)+c(50,45,12,'#f3d7b5')+eyes(30)+c(50,41,4,K)+c(50,75,12,'#f3d7b5')],
+['Cái thìa','xám',r(44,44,12,50)+'<ellipse cx="50" cy="28" rx="20" ry="25" fill="M"/><ellipse cx="45" cy="22" rx="6" ry="10" fill="#fff"/>'],
+['Ba lô','xanh ngọc',l('M36 24q0 -20 14 -20t14 20','#222',6)+r(20,18,60,76,'M',24)+r(30,56,40,28,W)+l('M30 66h40M26 42h48')]],
+'Giao thông':[
+['Ô tô','đỏ',p('M8 70V50l16 -3 12 -21h30l14 21 12 5v18Z')+p('M38 32h26l10 15H28Z',W)+wh(28,72,12)+wh(72,72,12)],
+['Xe buýt','vàng',r(8,22,84,54)+[15,35,55,75].map(x=>r(x,31,13,18,W,2)).join('')+wh(27,76)+wh(73,76)],
+['Xe máy','xanh dương',l('M76 72L64 26h-10','#222',6)+p('M18 68q2 -22 24 -20l8 12h10l6 -18 14 28Z')+r(22,40,30,9,K)+wh(22,73,13)+wh(78,73,13)],
+['Xe đạp','xanh lá',c(23,68,19,'none')+l('M4 68a19 19 0 1 0 38 0a19 19 0 1 0 -38 0M58 68a19 19 0 1 0 38 0a19 19 0 1 0 -38 0')+l('M23 68L40 40H68L50 68H23M40 40L50 68M77 68L64 28h10M33 36h15','M',6)],
+['Máy bay','xanh ngọc',p('M40 46L24 12h14l26 34Z')+p('M8 30h10l10 20H14Z')+p('M10 46h66q20 4 16 12t-22 8H16Z')+p('M46 60h18L40 92H28Z')+[30,44,58,72].map(x=>c(x,54,4,W)).join('')],
+['Tàu hỏa','tím',r(12,20,34,52)+r(20,28,18,18,W)+r(44,42,44,30)+r(66,20,13,24,K)+c(78,10,7,'#ddd')+wh(26,76,12)+wh(56,78)+wh(78,78)],
+['Con thuyền','cam',l('M50 62V8')+p('M54 10l32 46H54Z')+p('M46 20L18 56h28Z','#ffd000')+p('M6 62h88L76 86H24Z')+l('M4 92q12 -8 23 0t23 0t23 0t23 0','#1e7bf0',5)],
+['Trực thăng','hồng',l('M12 18h76M50 18v16M34 84h46M46 70v14M66 70v14')+r(4,42,36,9)+c(9,42,9)+'<ellipse cx="58" cy="54" rx="30" ry="22" fill="M"/>'+p('M62 36q22 2 24 20H62Z',W)],
+['Xe tải','nâu',r(6,24,54,46)+p('M62 38h18l14 18v14H62Z')+r(68,44,12,13,W,2)+wh(23,74)+wh(42,74)+wh(78,74)],
+['Tên lửa','xám',p('M38 74q4 30 12 22q8 8 12 -22Z','#ff8a00')+p('M34 50L16 80l20 -6ZM66 50l18 30 -20 -6Z','#e82c2c')+p('M50 4q28 24 14 72H36Q22 28 50 4')+c(50,38,10,W)]],
+'Trái cây':[
+['Quả táo','đỏ',p('M50 30C10 8 0 56 24 82q12 14 26 6q14 8 26 -6C100 56 90 8 50 30')+l('M50 30q0 -16 8 -22')+p('M56 16q16 -14 26 -2q-14 12 -26 2',G)],
+['Quả chuối','vàng',p('M70 10l12 2q18 60 -34 78q-26 8 -38 -10q50 2 60 -70')+l('M70 10l3 -6h9v8','#6b4a1d',5)],
+['Quả cam','cam',c(50,56,38)+p('M50 20q14 -22 32 -10q-14 18 -32 10',G)+c(36,42,6,'#ffc266')],
+['Quả nho','tím',l('M50 24V6','#6b4a1d',6)+p('M52 14q20 -16 30 0q-14 14 -30 0',G)+[[30,34],[50,34],[70,34],[40,52],[60,52],[30,48],[70,48],[50,66],[38,70],[62,70],[50,83]].map(a=>c(a[0],a[1],12)).join('')],
+['Dưa hấu','xanh lá','<ellipse cx="50" cy="54" rx="44" ry="36" fill="M"/>'+l('M30 24q-20 30 0 60M50 18q-14 36 0 72M70 24q20 30 0 60','#10602a',6)],
+['Thanh long','hồng',p('M50 14q34 20 32 50q-6 30 -32 30t-32 -30q-2 -30 32 -50')+p('M22 46L6 26l26 8ZM78 46l16 -20 -26 8ZM40 20L42 2l10 14 12 -12 -2 18ZM24 70l16 -12 -2 18ZM60 54l20 2 -14 14Z',G)],
+['Hồng xiêm','nâu','<ellipse cx="50" cy="56" rx="32" ry="38" fill="M"/>'+l('M50 18V6')+c(38,42,6,'#c08a5a')],
+['Quả dừa','xanh ngọc',p('M50 20q40 6 38 40q-4 34 -38 34T12 60q-2 -34 38 -40')+p('M24 26q26 -26 52 0l-14 10 -12 -8 -12 8Z','#6b4a1d')],
+['Quả lê','xanh lá mạ',p('M50 14c18 0 14 22 24 36c22 30 4 44 -24 44s-46 -14 -24 -44c10 -14 6 -36 24 -36')+l('M50 14q0 -8 8 -11','#6b4a1d')],
+['Quả bơ','xanh rêu',p('M50 6c20 0 18 24 28 42c18 32 -4 48 -28 48s-46 -16 -28 -48c10 -18 8 -42 28 -42')+p('M50 20c10 0 10 20 18 34c12 22 -2 34 -18 34s-30 -12 -18 -34c8 -14 8 -34 18 -34','#e6ef8a')+c(50,66,14,'#7a4a22')]]};
+
+const art=it=>({stroke:'#222',strokeWidth:2.5,strokeLinejoin:'round',strokeLinecap:'round',dangerouslySetInnerHTML:{__html:it[2].replace(/"M"/g,`"${C[it[1]]}"`).replace(/stroke="M"/g,`stroke="${C[it[1]]}"`)}});
+let ac;
+function tone(f,d=.05,type='square',at=0,v=.2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const cheer=()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',i*.12,.3));
+const viVoice=()=>window.speechSynthesis?speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang)):null;
+function say(it){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(`${it[0]}... Màu ${it[1]}!`);u.lang='vi-VN';const v=viVoice();if(v)u.voice=v;u.rate=.65;u.pitch=1.15;speechSynthesis.speak(u)}
+const pt=(deg,q)=>[q*Math.sin(deg*Math.PI/180),-q*Math.cos(deg*Math.PI/180)];
+
+function App(){
+const [theme,setTheme]=useState('Đồ dùng'),[n,setN]=useState(8),[busy,setBusy]=useState(false),[win,setWin]=useState(null),[lit,setLit]=useState(null),[note,setNote]=useState('');
+const wheel=useRef(),rot=useRef(0),raf=useRef(),timer=useRef(),last=useRef(-1),act=useRef();
+const items=T[theme].slice(0,n),a=360/n;
+useEffect(()=>{viVoice();return()=>{cancelAnimationFrame(raf.current);clearTimeout(timer.current)}},[]);
+const close=()=>{window.speechSynthesis&&speechSynthesis.cancel();setWin(null);setLit(null);setBusy(false)};
+function spin(){
+ if(busy)return;setBusy(true);setLit(null);tone(1,.01);
+ let w;do{w=Math.floor(Math.random()*n)}while(w===last.current);last.current=w;
+ const from=rot.current,target=(360-(w+.5+(Math.random()-.5)*.6)*a+360)%360,to=from+360*6+((target-from%360)+360)%360;
+ let t0,seg=-1;
+ const step=t=>{t0=t0||t;const k=Math.min((t-t0)/5500,1),x=from+(to-from)*(1-Math.pow(1-k,3.5));rot.current=x;
+  wheel.current.style.transform=`rotate(${x}deg)`;
+  const s=Math.floor(((360-x%360)%360)/a);if(s!==seg){seg=s;tone(900,.04)}
+  if(k<1)raf.current=requestAnimationFrame(step);else{setLit(w);cheer();timer.current=setTimeout(()=>{const it=items[w];setWin(it);if(!viVoice())setNote('Máy chưa thấy giọng đọc tiếng Việt. Cô hãy đọc to giúp các bé, hoặc cài giọng tiếng Việt cho máy.');say(it)},900)}};
+ raf.current=requestAnimationFrame(step);
+}
+act.current=()=>win?close():spin();
+useEffect(()=>{const key=e=>{if([' ','Enter','PageDown'].includes(e.key)){e.preventDefault();if(!e.repeat)act.current()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
+const btn=(label,on,fn)=>h('button',{key:label,'aria-pressed':on,disabled:busy,onClick:e=>{e.currentTarget.blur();fn();last.current=-1}},label);
+return h(React.Fragment,null,
+ h('header',null,h('h1',null,'Vòng Quay Nhận Biết'),
+  h('nav',null,Object.keys(T).map(k=>btn(k,k===theme,()=>setTheme(k)))),
+  h('nav',{'aria-label':'Số mảnh'},[7,8,9,10].map(k=>btn(k+' mảnh',k===n,()=>{setN(k);setLit(null)})))),
+ h('div',{className:'stage'},
+  h('svg',{className:'wheel',viewBox:'-210 -210 420 420'},
+   h('circle',{r:208,fill:'#f5a300'}),
+   h('g',{ref:wheel,style:{transform:`rotate(${rot.current}deg)`}},
+    items.map((it,i)=>{const [x1,y1]=pt(i*a,194),[x2,y2]=pt((i+1)*a,194),q=n>8?30:36;
+     return h('g',{key:theme+i,opacity:lit!==null&&lit!==i?.35:1},
+      h('path',{d:`M0 0L${x1} ${y1}A194 194 0 0 1 ${x2} ${y2}Z`,fill:C[it[1]],stroke:lit===i?'#fff':'#ffffffaa',strokeWidth:lit===i?9:3}),
+      h('g',{transform:`rotate(${(i+.5)*a}) translate(0 ${-137})`},h('circle',{r:q+10,fill:'#fff'}),h('g',{transform:`scale(${q*2/120*1.1}) translate(-50 -50)`,...art(it)})))})),
+   Array.from({length:20},(_,i)=>{const [x,y]=pt(i*18,201);return h('circle',{key:i,cx:x,cy:y,r:4.5,fill:i%2?'#fff':'#fff59d'})})),
+  h('svg',{className:'pin',viewBox:'0 0 40 56'},h('path',{d:'M20 54L4 18A18 18 0 1 1 36 18Z',fill:'#e82c2c',stroke:'#fff',strokeWidth:4})),
+  h('button',{className:'spin',disabled:busy,onClick:e=>{e.currentTarget.blur();spin()}},'QUAY')),
+ note&&h('p',{role:'status'},note),
+ win&&h('div',{className:'over'},
+  [[8,10],[85,12],[12,75],[88,70],[25,30],[74,40],[50,3],[50,92]].map(([x,y],i)=>h('span',{key:i,className:'star',style:{left:x+'%',top:y+'%',animationDelay:i*.13+'s'}},'★')),
+  h('div',{className:'box',style:{borderColor:C[win[1]]},role:'dialog'},
+   h('svg',{viewBox:'-15 -15 130 130',role:'img','aria-label':win[0]},h('g',art(win))),
+   h('h2',null,`${win[0]}, màu ${win[1]}!`),
+   h('button',{onClick:e=>{e.currentTarget.blur();say(win)}},'🔊 Đọc lại'),
+   h('button',{onClick:close,style:{background:'#27a844',color:'#fff'}},'Quay tiếp'))));
+}
+ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+</script>
+</body>
+</html>
