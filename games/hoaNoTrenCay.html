@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoa nở trên cây</title>
+<meta name="claude:search" content="Trò chơi STEAM cho trẻ nhà trẻ 25 đến 36 tháng. Bé chạm vào 10 nụ hoa trên cây để tưới nước và xem hoa nở, cuối cùng có pháo hoa. Phong cách hoạt hình 2D tươi sáng.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:linear-gradient(#8fd6ff,#dff5ff 80%,#7ed05a 80%);font-family:'Baloo 2',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#s{width:100%;height:100%;display:block;overflow:visible}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.f{cursor:pointer;outline:none}
+.f:focus-visible .hit{stroke:#fff;stroke-width:6}
+.petal{transform:scale(0);transition:transform 1.3s cubic-bezier(.3,1.6,.5,1)}
+.open .petal{transform:scale(1)}
+.bud{transition:opacity .8s;animation:pulse 2s ease-in-out infinite}
+.open .bud{opacity:0;animation:none}
+.sway{animation:sway 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.09)}}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+#win{position:fixed;inset:0;display:none;place-items:center;z-index:2;background:#0a3a6a40}
+#win.on{display:grid}
+.card{background:#fffdf0;border:10px solid #ffc928;border-radius:48px;padding:3vmin 6vmin 4vmin;text-align:center;width:min(80vw,640px);animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+.card svg{width:min(32vmin,220px)}
+h1{margin:0;color:#e8343f;font-size:clamp(34px,8vmin,68px);line-height:1.25}
+button{font:inherit;font-size:clamp(28px,5vmin,42px);color:#fff;background:#1f9d45;border:0;border-bottom:8px solid #126b2d;border-radius:99px;padding:6px 36px;margin-top:2vmin;cursor:pointer;transition:opacity .3s}
+button:disabled{opacity:.3}
+@keyframes pop{from{transform:scale(0)}}
+</style>
+</head>
+<body>
+<svg id="s" preserveAspectRatio="xMidYMax meet"></svg>
+<div id="win" role="dialog" aria-label="Chúc mừng">
+ <div class="card">
+  <svg viewBox="-60 -60 120 120"><path d="M0-56 16-20 55-16 26 11 34 50 0 30-34 50-26 11-55-16-16-20Z" fill="#ffd21f" stroke="#ff9f1c" stroke-width="6" stroke-linejoin="round"/><circle cx="-12" cy="-4" r="5" fill="#53300f"/><circle cx="12" cy="-4" r="5" fill="#53300f"/><path d="M-15 9Q0 27 15 9" fill="none" stroke="#53300f" stroke-width="5" stroke-linecap="round"/></svg>
+  <h1>Hoan hô!<br>Bé giỏi quá!</h1>
+  <button id="again">↻ Chơi lại</button>
+ </div>
+</div>
+<canvas id="c"></canvas>
+<script>
+const S=document.getElementById('s'),win=document.getElementById('win'),again=document.getElementById('again'),C=document.getElementById('c'),X=C.getContext('2d');
+const el=(t,a={},p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const COL=['#ff3b4e','#ffd21f','#ff6fae','#ff8a1f'];
+const LAND={w:1000,h:720,p:[[370,100],[530,75],[690,110],[265,225],[440,230],[600,235],[765,235],[345,370],[510,385],[675,370]]};
+const PORT={w:600,h:1000,p:[[200,150],[400,140],[105,300],[300,290],[495,305],[200,440],[400,445],[105,590],[300,600],[495,585]]};
+let L,flowers=[],done=0,round=0,fw=null;
+
+/* Âm thanh */
+let A;
+function audio(){A=A||new (window.AudioContext||window.webkitAudioContext)();if(A.state!=='running')A.resume()}
+function noise(t,d,f,v,type='bandpass'){const b=A.createBuffer(1,A.sampleRate*d,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/a.length);const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=b;q.type=type;q.frequency.value=f;g.gain.value=v;s.connect(q).connect(g).connect(A.destination);s.start(A.currentTime+t)}
+function note(f,t,d,type='triangle',v=.2){const o=A.createOscillator(),g=A.createGain(),n=A.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(A.destination);o.start(n);o.stop(n+d)}
+const spray=()=>[0,.35,.7].forEach(t=>noise(t,.24,4500,.5,'highpass'));
+function clap(){for(let i=0;i<45;i++)noise(Math.random()*1.1,.04,900+Math.random()*1400,.55);[784,988,1319].forEach((f,i)=>note(f,i*.1,.3))}
+function fanfare(){[523,659,784,1047,784,1047,880,1047,1175,1047,1319,1568].forEach((f,i)=>{note(f,i*.2,.35);note(f/2,i*.2,.3,'sine',.15)});[1047,1319,1568].forEach(f=>note(f,2.5,1.2))}
+
+/* Vẽ cảnh */
+function build(){
+ S.textContent='';flowers=[];done=0;
+ const back=el('g',{},S);back.id='back';
+ const layer=el('g',{},S);
+ for(let i=0;i<10;i++){
+  const g=el('g',{class:'f',tabindex:0,role:'button','aria-label':'Nụ hoa '+(i+1)},layer),m=el('g',{},g),col=COL[i%4];
+  el('circle',{r:68,fill:'transparent',class:'hit'},m);
+  const fl=el('g',{},m);
+  for(let k=0;k<8;k++){const r=el('g',{transform:`rotate(${k*45})`},fl);el('ellipse',{class:'petal',cx:0,cy:-39,rx:21,ry:31,fill:col,stroke:'#fff','stroke-width':3},r)}
+  const face=el('g',{class:'petal'},fl);
+  el('circle',{r:27,fill:i%4==1?'#ff8a1f':'#ffe14d'},face);
+  [-9,9].forEach(x=>el('circle',{cx:x,cy:-5,r:4,fill:'#53300f'},face));
+  el('path',{d:'M-11 7Q0 19 11 7',fill:'none',stroke:'#53300f','stroke-width':4,'stroke-linecap':'round'},face);
+  const b=el('g',{class:'bud'},m);
+  el('path',{d:'M0-48C30-26 42 4 30 26Q0 50-30 26C-42 4-30-26 0-48Z',fill:col,stroke:'#fff','stroke-width':5},b);
+  el('path',{d:'M-36 6Q-20 22-10 8Q0 30 10 8Q20 22 36 6Q34 46 0 46Q-34 46-36 6Z',fill:'#8fdc3c',stroke:'#2f7d26','stroke-width':3},b);
+  const f={g,m,fl,state:0};flowers.push(f);
+  g.addEventListener('pointerdown',e=>{e.preventDefault();tap(i)});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
+ }
+ el('g',{id:'fx','pointer-events':'none'},S);
+ layout(true);
+}
+function layout(force){
+ const n=innerWidth<innerHeight?PORT:LAND;
+ if(n===L&&!force)return;L=n;
+ S.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);
+ const b=S.querySelector('#back'),cx=L.w/2,gy=L.h-70,port=L===PORT;b.textContent='';
+ el('circle',{cx:port?60:90,cy:port?40:90,r:48,fill:'#ffe14d',stroke:'#fff3a8','stroke-width':16},b);
+ el('ellipse',{cx,cy:gy+330,rx:1800,ry:350,fill:'#6cc644'},b);
+ el('path',{d:`M${cx-45} ${L.h/2}L${cx+45} ${L.h/2}Q${cx+35} ${gy-60} ${cx+90} ${gy+15}Q${cx} ${gy-10} ${cx-90} ${gy+15}Q${cx-35} ${gy-60} ${cx-45} ${L.h/2}Z`,fill:'#9a5b2d',stroke:'#6f3d18','stroke-width':6},b);
+ L.p.forEach(([x,y],i)=>el('circle',{cx:x,cy:y+8,r:105,fill:i%2?'#3fae49':'#35a042'},b));
+ el('ellipse',{cx,cy:port?370:235,rx:port?200:270,ry:port?240:160,fill:'#3fae49'},b);
+ L.p.forEach(([x,y],i)=>{flowers[i].g.setAttribute('transform',`translate(${x},${y})`);el('ellipse',{cx:x+(i%2?62:-62),cy:y+48,rx:25,ry:12,fill:'#6fcf4f',transform:`rotate(${i%2?30:-30} ${x+(i%2?62:-62)} ${y+48})`},b)});
+}
+
+/* Tương tác */
+const later=(fn,ms)=>{const r=round;setTimeout(()=>{if(r===round)fn()},ms)};
+function tap(i){
+ audio();const f=flowers[i];
+ if(f.state===1)return;
+ if(f.state===2){f.m.animate([{transform:'none'},{transform:'translateY(-30px) scale(1.15,.9)'},{transform:'scale(1.2,.8)'},{transform:'translateY(-10px)'},{transform:'none'}],600);note(440,0,.12,'sine');note(660,.12,.18,'sine');return}
+ f.state=1;water(i);spray();
+ later(()=>{f.g.classList.add('open');note(523,0,.3);note(659,.2,.3);note(784,.4,.5)},1200);
+ later(()=>{f.state=2;f.fl.classList.add('sway');clap();stars(i);if(++done===10)later(victory,1500)},2400);
+}
+function water(i){
+ const [x,y]=L.p[i],side=x>L.w*.6?-1:1,fx=S.querySelector('#fx');
+ const pos=el('g',{transform:`translate(${x+side*75},${y-45}) scale(${side},1)`},fx),can=el('g',{},pos);
+ el('rect',{x:-2,y:0,width:52,height:65,rx:18,fill:'#2fa8ff',stroke:'#fff','stroke-width':5},can);
+ el('path',{d:'M12 0V-18H-14V-6H6V0ZM28 0L42 24L34 27L22 6Z',fill:'#ff5a36',stroke:'#fff','stroke-width':3},can);
+ el('circle',{cx:25,cy:40,r:11,fill:'#bfe8ff'},can);
+ can.animate([{transform:'scale(0)'},{transform:'rotate(-18deg)',offset:.15},{transform:'rotate(-10deg)',offset:.5},{transform:'rotate(-20deg)',offset:.85},{transform:'scale(0)'}],{duration:1300,fill:'forwards'});
+ for(let k=0;k<36;k++){
+  const d=el('circle',{r:3+Math.random()*4,fill:k%3?'#4fc3ff':'#fff',opacity:0},pos);
+  d.animate([{transform:'translate(-14px,-12px)',opacity:1},{transform:`translate(${-60-Math.random()*50}px,${Math.random()*90-5}px)`,opacity:.2}],{duration:450,delay:150+k*22});
+ }
+ later(()=>pos.remove(),1500);
+}
+function stars(i){
+ const [x,y]=L.p[i],fx=S.querySelector('#fx');
+ for(let k=0;k<10;k++){
+  const p=el('g',{transform:`translate(${x},${y})`},fx),s=el('path',{d:'M0-18 5-6 18-5 8 4 11 17 0 10-11 17-8 4-18-5-5-6Z',fill:k%2?'#fff':'#ffd21f',stroke:'#ff9f1c','stroke-width':3},p),a=k*.628;
+  s.animate([{transform:'scale(.2)',opacity:1},{transform:`translate(${Math.cos(a)*95}px,${Math.sin(a)*70-70}px) rotate(200deg) scale(1.2)`,opacity:0}],{duration:1300,easing:'ease-out',fill:'forwards'});
+  later(()=>p.remove(),1400);
+ }
+}
+
+/* Pháo hoa */
+function victory(){
+ win.classList.add('on');again.disabled=true;later(()=>again.disabled=false,2500);fanfare();
+ C.width=innerWidth;C.height=innerHeight;let P=[],n=0;
+ const boom=()=>{const x=Math.random()*C.width,y=Math.random()*C.height*.7,h=Math.random()*360;for(let k=0;k<70;k++){const a=Math.random()*6.28,v=1+Math.random()*6;P.push({x,y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,c:`hsl(${h+k%3*40},100%,55%)`})}noise(0,.3,300,.6,'lowpass')};
+ const step=()=>{
+  if(n%25===0&&n<420)boom();n++;
+  X.clearRect(0,0,C.width,C.height);
+  P=P.filter(p=>p.l>0);
+  for(const p of P){p.x+=p.u;p.y+=p.v;p.v+=.07;p.u*=.98;p.l-=.013;X.globalAlpha=Math.max(p.l,0);X.fillStyle=p.c;X.beginPath();X.arc(p.x,p.y,5,0,7);X.fill()}
+  if(n<420||P.length)fw=requestAnimationFrame(step);
+ };
+ step();
+}
+again.onclick=()=>{audio();round++;cancelAnimationFrame(fw);X.clearRect(0,0,C.width,C.height);win.classList.remove('on');build()};
+addEventListener('resize',()=>layout());
+addEventListener('contextmenu',e=>e.preventDefault());
+build();
+</script>
+</body>
+</html>
