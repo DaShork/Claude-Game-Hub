@@ -21,8 +21,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 .sway{animation:sway 3s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.09)}}
 @keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
-#win{position:fixed;inset:0;display:none;place-items:center;z-index:2;background:#0a3a6a40}
-#win.on{display:grid}
+#win,#help{position:fixed;inset:0;display:none;place-items:center;z-index:2;background:#0a3a6a40}
+#win.on,#help.on{display:grid}
+.tool{cursor:grab}.glow{animation:blink 1s infinite}@keyframes blink{50%{opacity:.35}}
+.row{display:flex;justify-content:center;gap:2vmin;margin:2vmin 0}.row div{flex:1;font-size:clamp(16px,3vmin,24px);color:#24507a;line-height:1.2}.row b{display:block;font-size:clamp(30px,8vmin,64px)}
 .card{background:#fffdf0;border:10px solid #ffc928;border-radius:48px;padding:3vmin 6vmin 4vmin;text-align:center;width:min(80vw,640px);animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
 .card svg{width:min(32vmin,220px)}
 h1{margin:0;color:#e8343f;font-size:clamp(34px,8vmin,68px);line-height:1.25}
@@ -36,8 +38,19 @@ button:disabled{opacity:.3}
 <div id="win" role="dialog" aria-label="Chúc mừng">
  <div class="card">
   <svg viewBox="-60 -60 120 120"><path d="M0-56 16-20 55-16 26 11 34 50 0 30-34 50-26 11-55-16-16-20Z" fill="#ffd21f" stroke="#ff9f1c" stroke-width="6" stroke-linejoin="round"/><circle cx="-12" cy="-4" r="5" fill="#53300f"/><circle cx="12" cy="-4" r="5" fill="#53300f"/><path d="M-15 9Q0 27 15 9" fill="none" stroke="#53300f" stroke-width="5" stroke-linecap="round"/></svg>
-  <h1>Hoan hô!<br>Bé giỏi quá!</h1>
+  <h1>Cây ra quả rồi!<br>Bé giỏi quá!</h1>
   <button id="again">↻ Chơi lại</button>
+ </div>
+</div>
+<div id="help" class="on" role="dialog" aria-label="Hướng dẫn chơi">
+ <div class="card">
+  <h1>Bé chơi thế nào?</h1>
+  <div class="row">
+   <div><b>👆🌷</b>1. Chạm nụ hoa cho hoa nở</div>
+   <div><b>💧☀️🌱</b>2. Kéo nước, mặt trời, phân bón vào gốc cây</div>
+   <div><b>🍎🎉</b>3. Cây ra quả!</div>
+  </div>
+  <button id="go">▶ Bắt đầu</button>
  </div>
 </div>
 <canvas id="c"></canvas>
@@ -45,8 +58,8 @@ button:disabled{opacity:.3}
 const S=document.getElementById('s'),win=document.getElementById('win'),again=document.getElementById('again'),C=document.getElementById('c'),X=C.getContext('2d');
 const el=(t,a={},p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const COL=['#ff3b4e','#ffd21f','#ff6fae','#ff8a1f'];
-const LAND={w:1000,h:720,p:[[370,100],[530,75],[690,110],[265,225],[440,230],[600,235],[765,235],[345,370],[510,385],[675,370]]};
-const PORT={w:600,h:1000,p:[[200,150],[400,140],[105,300],[300,290],[495,305],[200,440],[400,445],[105,590],[300,600],[495,585]]};
+const LAND={w:1000,h:720,t:[[150,610],[300,610],[830,610]],p:[[370,100],[530,75],[690,110],[265,225],[440,230],[600,235],[765,235],[345,370],[510,385],[675,370]]};
+const PORT={w:600,h:1000,t:[[80,850],[170,740],[520,850]],p:[[200,150],[400,140],[105,300],[300,290],[495,305],[200,440],[400,445],[105,590],[300,600],[495,585]]};
 let L,flowers=[],done=0,round=0,fw=null;
 
 /* Âm thanh */
@@ -79,6 +92,7 @@ function build(){
   g.addEventListener('pointerdown',e=>{e.preventDefault();tap(i)});
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
  }
+ makeTools();
  el('g',{id:'fx','pointer-events':'none'},S);
  layout(true);
 }
@@ -93,6 +107,8 @@ function layout(force){
  L.p.forEach(([x,y],i)=>el('circle',{cx:x,cy:y+8,r:105,fill:i%2?'#3fae49':'#35a042'},b));
  el('ellipse',{cx,cy:port?370:235,rx:port?200:270,ry:port?240:160,fill:'#3fae49'},b);
  L.p.forEach(([x,y],i)=>{flowers[i].g.setAttribute('transform',`translate(${x},${y})`);el('ellipse',{cx:x+(i%2?62:-62),cy:y+48,rx:25,ry:12,fill:'#6fcf4f',transform:`rotate(${i%2?30:-30} ${x+(i%2?62:-62)} ${y+48})`},b)});
+ el('ellipse',{id:'zone',cx,cy:gy,rx:130,ry:55,fill:'#fff6a0',stroke:'#ff9f1c','stroke-width':8,'stroke-dasharray':'18 12',class:'glow',display:caring&&given<3?'inline':'none'},b);
+ tools.forEach((t,i)=>{if(!t.used)move(t,...L.t[i])});
 }
 
 /* Tương tác */
@@ -103,7 +119,7 @@ function tap(i){
  if(f.state===2){f.m.animate([{transform:'none'},{transform:'translateY(-30px) scale(1.15,.9)'},{transform:'scale(1.2,.8)'},{transform:'translateY(-10px)'},{transform:'none'}],600);note(440,0,.12,'sine');note(660,.12,.18,'sine');return}
  f.state=1;water(i);spray();
  later(()=>{f.g.classList.add('open');note(523,0,.3);note(659,.2,.3);note(784,.4,.5)},1200);
- later(()=>{f.state=2;f.fl.classList.add('sway');clap();stars(i);if(++done===10)later(victory,1500)},2400);
+ later(()=>{f.state=2;f.fl.classList.add('sway');clap();stars(i);if(++done===10)later(care,1500)},2400);
 }
 function water(i){
  const [x,y]=L.p[i],side=x>L.w*.6?-1:1,fx=S.querySelector('#fx');
@@ -127,6 +143,57 @@ function stars(i){
  }
 }
 
+/* Chăm sóc cây: kéo (hoặc chạm) công cụ vào gốc */
+let tools=[],given=0,caring=false;
+function move(t,x,y){t.x=x;t.y=y;t.g.setAttribute('transform',`translate(${x},${y})`)}
+const root=()=>[L.w/2,L.h-70];
+function makeTools(){
+ tools=[];given=0;caring=false;
+ const box=el('g',{id:'tools',display:'none'},S);
+ ['Bình tưới nước','Ông mặt trời','Phân bón'].forEach((name,i)=>{
+  const g=el('g',{class:'tool f',tabindex:0,role:'button','aria-label':name},box),t={g,i,used:false,x:0,y:0};
+  el('circle',{r:66,fill:'#fff',stroke:['#2fa8ff','#ff9f1c','#2f9d45'][i],'stroke-width':7},g);
+  const st={stroke:'#fff','stroke-width':3,'stroke-linejoin':'round'};
+  if(i===0){el('path',{d:'M-22-8C-25-45 22-45 20-8',fill:'none',stroke:'#1777c9','stroke-width':8},g);el('path',{d:'M-30-10H20V34H-30ZM20 8L46-18 55-7 20 28Z',fill:'#2fa8ff',...st},g)}
+  if(i===1){for(let k=0;k<8;k++)el('rect',{x:-5,y:-55,width:10,height:18,rx:5,fill:'#ff9f1c',transform:`rotate(${k*45})`},g);el('circle',{r:32,fill:'#ffd21f'},g);[-10,10].forEach(x=>el('circle',{cx:x,cy:-6,r:4,fill:'#53300f'},g));el('path',{d:'M-13 8Q0 22 13 8',fill:'none',stroke:'#53300f','stroke-width':4},g)}
+  if(i===2){el('path',{d:'M-22-38H22L16-22Q42 5 34 42H-34Q-42 5-16-22Z',fill:'#c98a45',...st},g);el('path',{d:'M0 30Q-30 5 0-8Q30 5 0 30Z',fill:'#4cc23f',...st},g)}
+  let drag=null;
+  const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(S.getScreenCTM().inverse());
+  g.addEventListener('pointerdown',e=>{e.preventDefault();if(t.used||drag)return;audio();g.setPointerCapture(e.pointerId);const p=pt(e);drag={id:e.pointerId,x:p.x,y:p.y,far:false};note(600,0,.15)});
+  g.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pt(e);if(Math.hypot(p.x-drag.x,p.y-drag.y)>20)drag.far=true;move(t,p.x,p.y)});
+  const end=e=>{if(!drag||e.pointerId!==drag.id)return;const far=drag.far,[x,y]=root();drag=null;
+   if(e.type==='pointerup'&&(!far||Math.hypot(t.x-x,t.y-y)<180))give(t);else move(t,...L.t[i])};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+  g.addEventListener('keydown',e=>{if(!t.used&&(e.key==='Enter'||e.key===' ')){e.preventDefault();audio();give(t)}});
+  tools.push(t);
+ });
+}
+function care(){caring=true;S.querySelector('#tools').removeAttribute('display');S.querySelector('#zone').setAttribute('display','inline');[523,784,1047].forEach((f,i)=>note(f,i*.15,.4))}
+function give(t){
+ t.used=true;const sx=t.x,sy=t.y,[x,y]=root(),r=round;let s;
+ const glide=now=>{if(r!==round)return;s=s||now;const k=Math.min((now-s)/500,1);move(t,sx+(x-sx)*k,sy+(y-110-sy)*k);if(k<1)requestAnimationFrame(glide)};
+ requestAnimationFrame(glide);
+ later(()=>{
+  const fx=S.querySelector('#fx');
+  if(t.i===0)spray();else if(t.i===1)[660,880,1100,1320].forEach((f,k)=>note(f,k*.15,.5,'sine'));else[0,.25,.5].forEach(d=>noise(d,.18,500,.8));
+  for(let k=0;k<30;k++){const d=el('circle',{r:5+Math.random()*5,fill:['#2fa8ff','#ffd21f','#8a5a2b'][t.i],opacity:0},fx);d.animate([{transform:`translate(${x+Math.random()*120-60}px,${y-90}px)`,opacity:1},{transform:`translate(${x+Math.random()*180-90}px,${y+10}px)`,opacity:.6}],{duration:600,delay:k*30});later(()=>d.remove(),1600)}
+ },500);
+ later(()=>{
+  t.g.setAttribute('display','none');
+  const [a,b]=[[0,3],[3,6],[6,10]][given++];
+  for(let i=a;i<b;i++)fruit(i,(i-a)*200);
+  if(given===3){S.querySelector('#zone').setAttribute('display','none');later(victory,2200)}
+ },1600);
+}
+function fruit(i,delay){later(()=>{
+ const p=el('g',{transform:'translate(36,44)'},flowers[i].m),g=el('g',{},p);
+ el('path',{d:'M0-18C22-36 44-8 28 20Q16 40 0 30Q-16 40-28 20C-44-8-22-36 0-18Z',fill:i%3?'#e81f32':'#ff8a1f',stroke:'#fff','stroke-width':4},g);
+ el('path',{d:'M0-18Q0-32 8-38',fill:'none',stroke:'#6f3d18','stroke-width':5},g);
+ el('ellipse',{cx:-10,cy:-31,rx:12,ry:6,fill:'#4cc23f'},g);
+ el('circle',{cx:-12,cy:-3,r:5,fill:'#fff',opacity:.7},g);
+ g.animate([{transform:'scale(0)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],700);note(700+i*50,0,.25,'sine');
+},delay)}
+
 /* Pháo hoa */
 function victory(){
  win.classList.add('on');again.disabled=true;later(()=>again.disabled=false,2500);fanfare();
@@ -142,6 +209,7 @@ function victory(){
  step();
 }
 again.onclick=()=>{audio();round++;cancelAnimationFrame(fw);X.clearRect(0,0,C.width,C.height);win.classList.remove('on');build()};
+document.getElementById('go').onclick=()=>{audio();note(784,0,.3);document.getElementById('help').classList.remove('on')};
 addEventListener('resize',()=>layout());
 addEventListener('contextmenu',e=>e.preventDefault());
 build();

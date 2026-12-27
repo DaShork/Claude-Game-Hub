@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bé phân biệt Đúng – Sai khi chơi với bạn</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;font-family:'Baloo 2','Segoe UI',sans-serif}
+body{height:100vh;display:flex;flex-direction:column;gap:1.2vh;padding:1.4vh 2vw;background:#ffefc2;color:#3b2a5a;overflow:hidden;text-align:center}
+button,a{font-weight:800;border:0;cursor:pointer;color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:5px solid #2563eb}
+nav{display:flex;justify-content:flex-end;gap:1vw;flex-wrap:wrap}
+nav>*{background:#fff;border-radius:99px;padding:.3vh 1.4vw;font-size:clamp(16px,2.6vh,30px);font-weight:800;box-shadow:0 4px #e8c96a}
+header{display:flex;align-items:center;justify-content:center;gap:1.5vw}
+h1{font-size:clamp(22px,min(3.3vw,5.4vh),70px);line-height:1.15}
+#say{font-size:clamp(34px,7vh,80px);background:#ffc928;border-radius:50%;width:1.6em;height:1.6em;flex:none;box-shadow:0 6px #d79b00}
+main{flex:1;min-height:0;background:#fff;border:6px solid #ffb84d;border-radius:28px;display:flex;flex-direction:column;padding:1vh}
+#pic{flex:1;min-height:30vh;width:100%}
+#cap{font-size:clamp(20px,min(2.6vw,4.2vh),52px);font-weight:800}
+#btns{display:grid;grid-template-columns:1fr 1fr;gap:3vw}
+#btns button{font-size:clamp(24px,min(3.6vw,6.5vh),76px);color:#fff;border-radius:30px;padding:1vh}
+#yes{background:#178a43;box-shadow:0 8px #0d5c2b}
+#no{background:#e4481f;box-shadow:0 8px #9c2c0d}
+.shake{animation:sh .5s 2}
+.glow{outline:10px solid #ffd60a;box-shadow:0 0 40px 16px #ffd60a!important}
+@keyframes sh{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+#box{position:fixed;left:4vw;right:4vw;bottom:2vh;background:#fff8d6;border:8px solid #ffc928;border-radius:32px;padding:2vh 3vw;font-size:clamp(20px,min(2.8vw,4.6vh),56px);font-weight:800;box-shadow:0 10px 40px #0004}
+#box[hidden]{display:none}
+#box button{margin-top:1vh;background:#6d3fd1;color:#fff;border-radius:99px;padding:.3vh 3vw;font-size:.85em}
+.star{position:fixed;pointer-events:none;font-size:5vh;z-index:9}
+#warn{font-size:16px;color:#9c2c0d}
+</style>
+</head>
+<body>
+<nav>
+<span id="count"></span><span id="score"></span>
+<button id="next">Tình huống tiếp theo (Space)</button>
+<a href="../index.html">🏠 Trang chủ</a>
+</nav>
+<header><h1>Hành động của bạn nhỏ trong tranh là ĐÚNG hay SAI?</h1><button id="say" aria-label="Đọc câu hỏi">🔊</button></header>
+<main><svg id="pic" viewBox="0 0 600 310" role="img"></svg><p id="cap">Chưa tải được tranh. Cô hãy mở file bằng Google Chrome hoặc Microsoft Edge bản mới.</p><p id="warn"></p></main>
+<div id="btns"><button id="yes">👍 ĐÚNG (Nên làm)</button><button id="no">👎 SAI (Không nên làm)</button></div>
+<div id="box" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const L=(d,c,w=14)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c}"/>`;
+const E=(t,x,y,s=44)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle">${t}</text>`;
+
+/* Vẽ một bạn nhỏ: vị trí đầu (x,y), nét mặt m, màu áo, bạn gái g, hai bàn tay a=[x1,y1,x2,y2], ngồi sit */
+function kid(x,y,m,shirt,g,a,sit){
+  const skin='#ffd3ae',ink='#3b2a20';
+  a=a||[x-48,y+100,x+48,y+100];
+  let s=sit?L(`M${x-12} ${y+105}L${x-55} ${y+122}M${x+12} ${y+105}L${x+55} ${y+122}`,'#3f5f9e',20)
+           :L(`M${x-16} ${y+105}V${y+158}M${x+16} ${y+105}V${y+158}`,'#3f5f9e',20);
+  s+=R(x-30,y+36,60,76,shirt)+L(`M${x-24} ${y+55}L${a[0]} ${a[1]}M${x+24} ${y+55}L${a[2]} ${a[3]}`,shirt,16)+C(a[0],a[1],10,skin)+C(a[2],a[3],10,skin);
+  if(g)s+=C(x-44,y+4,18,'#6b3f22')+C(x+44,y+4,18,'#6b3f22');
+  s+=C(x,y,44,skin)+`<path d="M${x-44} ${y-4}Q${x-40} ${y-52} ${x} ${y-48}Q${x+40} ${y-52} ${x+44} ${y-4}Q${x} ${y-38} ${x-44} ${y-4}" fill="${g?'#6b3f22':'#2f231c'}"/>`;
+  const shut=m=='cry'||m=='hurt';
+  s+=shut?L(`M${x-24} ${y-8}l14 7l-14 7M${x+24} ${y-8}l-14 7l14 7`,ink,4):C(x-16,y,m=='scared'?8:5,ink)+C(x+16,y,m=='scared'?8:5,ink);
+  if(m=='happy')s+=`<path d="M${x-20} ${y+14}Q${x} ${y+46} ${x+20} ${y+14}Z" fill="#b3263a"/>`+C(x-28,y+14,7,'#ff9d9d')+C(x+28,y+14,7,'#ff9d9d');
+  else if(m=='cry')s+=C(x,y+25,11,'#8c1c2e')+L(`M${x-20} ${y+8}v24M${x+20} ${y+8}v24`,'#3ba7f5',7);
+  else if(m=='scared')s+=C(x,y+25,10,'#8c1c2e');
+  else s+=L(`M${x-15} ${y+28}Q${x} ${y+14} ${x+15} ${y+28}`,ink,4);
+  if(m=='angry')s+=L(`M${x-27} ${y-17}l18 8M${x+27} ${y-17}l-18 8`,ink,5);
+  if(m=='sad')s+=L(`M${x-27} ${y-9}l18 -8M${x+27} ${y-9}l-18 -8`,ink,4)+E('💧',x+27,y+25,18);
+  return s;
+}
+const slide=L('M455 285V90M505 285V90M455 140H505M455 190H505M455 240H505','#8a5cd1',9)+L('M505 95Q525 230 595 275','#ffb000',30);
+const block=(x,y,c)=>R(x,y,38,38,c);
+const RED='#f0584a',BLUE='#2f9be0',GRN='#3fae5a',PUR='#9b59d0',ORG='#f59e0b';
+
+/* ok: đúng/sai | cap: mô tả | look: gợi ý quan sát | les: bài học | art: tranh */
+const DATA=[
+{ok:1,cap:'Hai bạn cùng chia sẻ đồ chơi xếp hình và cười vui vẻ.',look:'hai bạn đang cười rất tươi kìa',les:'Chia sẻ đồ chơi với bạn là hành động rất đáng khen, cả hai bạn đều vui vẻ!',
+art:()=>kid(170,105,'happy',BLUE,0,[125,200,265,215])+kid(430,105,'happy',RED,1,[335,215,475,200])+block(262,248,ORG)+block(302,248,GRN)+block(282,208,PUR)+E('❤️',300,90)},
+{ok:0,cap:'Một bạn giật đồ chơi trên tay bạn khác khiến bạn ấy bật khóc.',look:'bạn nhỏ đang khóc vì bị giật mất đồ chơi',les:'Giật đồ chơi của bạn là hành động SAI, vì sẽ làm bạn buồn và khóc đấy!',
+art:()=>kid(180,110,'angry',PUR,0,[135,205,272,185])+kid(420,110,'cry',ORG,1,[328,185,465,210])+E('🧸',300,210,76)+L('M250 120l-25 -15M250 150h-30','#e4481f',6)},
+{ok:1,cap:'Hai bạn xếp hàng ngay ngắn chờ đến lượt chơi cầu trượt.',look:'các bạn đứng ngay ngắn, không chen nhau',les:'Xếp hàng chờ đến lượt là hành động đúng, ai cũng được chơi vui và an toàn!',
+art:()=>slide+kid(180,120,'happy',GRN,1)+kid(340,120,'happy',BLUE,0)},
+{ok:0,cap:'Một bạn xô đẩy bạn phía trước khi đang chơi cầu trượt.',look:'bạn nhỏ đang bị đau và khóc kìa',les:'Xô đẩy bạn là hành động SAI, vì bạn có thể bị ngã đau!',
+art:()=>slide+kid(190,120,'angry',RED,0,[280,170,290,205])+`<g transform="rotate(20 350 280)">${kid(350,120,'cry',BLUE,1,[310,130,405,140])}</g>`+E('💥',270,150)},
+{ok:1,cap:'Một bạn đỡ bạn bị vấp ngã đứng dậy và hỏi thăm.',look:'một bạn đang đưa tay giúp bạn bị ngã',les:'Đỡ bạn dậy và hỏi thăm bạn là việc làm rất tốt!',
+art:()=>kid(200,105,'happy',GRN,0,[155,200,305,210])+kid(400,160,'sad',PUR,1,[308,212,445,260],1)+E('Bạn có đau không?',300,45,30)},
+{ok:0,cap:'Một bạn ném đồ chơi về phía bạn đang ngồi chơi.',look:'đồ chơi đang bay vào người bạn, bạn sợ lắm',les:'Ném đồ chơi vào bạn là hành động SAI, vì làm bạn bị đau!',
+art:()=>kid(140,110,'angry',ORG,0,[95,205,225,100])+kid(450,160,'scared',BLUE,1,[400,170,500,170],1)+E('🚗',320,150,70)+L('M235 115Q270 100 285 110M240 160h40','#e4481f',6)},
+{ok:1,cap:'Hai bạn cùng nhau thu dọn đồ chơi cất vào rổ.',look:'hai bạn đang cùng cất đồ chơi gọn gàng',les:'Cùng nhau dọn đồ chơi là hành động đúng, lớp mình sẽ sạch đẹp!',
+art:()=>kid(150,105,'happy',RED,1,[105,200,260,195])+kid(450,105,'happy',GRN,0,[340,195,495,200])+block(245,180,ORG)+E('⚽',340,210)+R(240,225,120,65,'#b7793d')+L('M245 250H355','#8a5424',7)},
+{ok:0,cap:'Một bạn đánh bạn khi tranh giành quả bóng.',look:'bạn nhỏ bị đánh đau và đang khóc',les:'Đánh bạn để giành bóng là hành động SAI. Mình nói lời nhẹ nhàng và chơi chung nhé!',
+art:()=>kid(190,110,'angry',RED,0,[145,205,330,120])+kid(400,110,'cry',GRN,0,[355,210,445,210])+E('💥',350,115,56)+E('⚽',290,285,60)},
+{ok:1,cap:'Bạn nhỏ đưa khăn giấy an ủi khi thấy bạn mình đang buồn.',look:'một bạn đang buồn và được bạn quan tâm',les:'Biết an ủi khi bạn buồn là hành động rất đáng yêu!',
+art:()=>kid(200,110,'calm',BLUE,1,[155,210,300,190])+kid(400,110,'sad',ORG,0)+R(285,170,42,36,'#dff2ff')+E('❤️',300,80)},
+{ok:0,cap:'Một bạn vẽ bậy lên bức tranh bạn bên cạnh đang tô màu.',look:'bức tranh đẹp bị vẽ bậy, bạn ấy buồn quá',les:'Vẽ bậy lên tranh của bạn là hành động SAI, mình phải giữ gìn đồ của bạn!',
+art:()=>kid(150,105,'happy',PUR,0,[105,200,255,215])+kid(450,105,'sad',RED,1,[370,220,495,200])+R(235,195,150,95,'#fff3b0')+E('🌻',340,260)+L('M250 215l60 55l-45 -5l55 -50l-10 65','#3b2a5a',6)+E('🖍️',245,215,40)},
+{ok:1,cap:'Hai bạn cùng đọc chung một quyển truyện tranh vui vẻ.',look:'hai bạn đang cùng xem truyện và cười vui',les:'Cùng đọc truyện với bạn là hành động đúng, vui ơi là vui!',
+art:()=>kid(225,120,'happy',GRN,0,[180,220,262,225],1)+kid(375,120,'happy',PUR,1,[338,225,420,220],1)+R(245,195,54,70,'#ffd86b')+R(301,195,54,70,'#ffe9a6')+E('🐰',272,242,34)+E('🌳',328,242,34)},
+{ok:0,cap:'Một bạn bất ngờ che mắt, trêu làm bạn khác hoảng sợ.',look:'bạn nhỏ bị che mắt đang hoảng sợ',les:'Trêu làm bạn sợ là hành động SAI. Chơi với bạn phải để cả hai cùng vui!',
+art:()=>kid(245,75,'happy',ORG,0,[292,135,368,135])+kid(330,135,'scared',BLUE,1,[275,170,390,170])+C(312,135,13,'#ffd3ae')+C(348,135,13,'#ffd3ae')+E('❗',430,110,60)}
+];
+
+let deck,i,flowers=0,done=false,ac;
+const shuffle=()=>{deck=[...DATA];for(let k=deck.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[deck[k],deck[j]]=[deck[j],deck[k]]}i=0};
+
+function speak(t){
+  if(!window.speechSynthesis){$('warn').textContent='Trình duyệt này không hỗ trợ giọng đọc.';return}
+  speechSynthesis.cancel();
+  const all=speechSynthesis.getVoices(),vi=all.find(v=>v.lang.toLowerCase().startsWith('vi'));
+  if(all.length&&!vi){$('warn').textContent='Máy chưa có giọng tiếng Việt. Cô mở file bằng Microsoft Edge (có mạng) hoặc cài thêm giọng Việt.';return}
+  const u=new SpeechSynthesisUtterance(t.replace(/SAI/g,'sai').replace(/ĐÚNG/g,'đúng'));
+  u.lang='vi-VN';if(vi)u.voice=vi;u.rate=.85;u.pitch=1.1;
+  speechSynthesis.speak(u);
+}
+function tones(list,gap){
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  list.forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*gap;
+    o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4)});
+}
+function fireworks(){
+  [.25,.5,.75].forEach(px=>{for(let k=0;k<16;k++){
+    const s=document.createElement('span'),a=k*Math.PI/8;s.className='star';s.textContent=['⭐','🌟','✨','🌸'][k%4];
+    s.style.left=px*innerWidth+'px';s.style.top=innerHeight*.38+'px';document.body.append(s);
+    s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*220}px,${Math.sin(a)*220+80}px) rotate(360deg)`,opacity:0}],{duration:1400,easing:'ease-out',fill:'forwards'}).onfinish=()=>s.remove();
+  }});
+}
+const clearMarks=()=>['yes','no'].forEach(id=>$(id).classList.remove('shake','glow'));
+function card(text,label){$('box').innerHTML=`<p>${text}</p><button onclick="next()">${label}</button>`;$('box').hidden=false}
+function show(){
+  done=false;clearMarks();$('box').hidden=true;
+  $('pic').innerHTML=R(0,285,600,25,'#bfe38a')+deck[i].art();
+  $('pic').setAttribute('aria-label',deck[i].cap);
+  $('cap').textContent=deck[i].cap;
+  $('count').textContent=`Tranh ${i+1}/${deck.length}`;
+  $('score').textContent=`🌸 ${flowers} bông hoa bé ngoan`;
+}
+function next(){
+  window.speechSynthesis&&speechSynthesis.cancel();
+  if(deck&&i==deck.length){flowers=0;shuffle();return show()}
+  if(++i<deck.length)return show();
+  done=true;const t=`Hoan hô! Cả lớp đã xem hết ${deck.length} bức tranh và được ${flowers} bông hoa bé ngoan!`;
+  card('🏆 '+t,'Chơi lượt mới');fireworks();speak(t);
+}
+function answer(yes){
+  if(done)return;
+  const q=deck[i],btn=$(yes?'yes':'no');clearMarks();void btn.offsetWidth;
+  if(yes==!!q.ok){
+    done=true;flowers++;$('score').textContent=`🌸 ${flowers} bông hoa bé ngoan`;
+    const t=(q.ok?'Đúng rồi! ':'Chính xác! ')+q.les;
+    tones([523,659,784,1047],.13);fireworks();card('🎉 '+t,'Tình huống tiếp theo');speak(t);
+  }else{
+    btn.classList.add('shake');$(q.ok?'yes':'no').classList.add('glow');
+    tones([392,330],.2);
+    speak(`Chưa đúng rồi! Các con nhìn xem, ${q.look}. ${q.les} Mình chọn lại nút màu ${q.ok?'xanh':'đỏ'} nào!`);
+  }
+}
+$('yes').onclick=()=>answer(true);
+$('no').onclick=()=>answer(false);
+$('next').onclick=next;
+$('say').onclick=()=>speak('Hành động của bạn nhỏ trong tranh là đúng hay sai? '+(i<deck.length?deck[i].cap:''));
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)b.blur()});
+document.addEventListener('keydown',e=>{
+  const act={ArrowLeft:'yes',Digit1:'yes',Numpad1:'yes',ArrowRight:'no',Digit2:'no',Numpad2:'no',Space:'next'}[e.code];
+  if(!act)return;e.preventDefault();if(!e.repeat)$(act).click();
+});
+window.speechSynthesis&&speechSynthesis.getVoices();
+shuffle();show();
+</script>
+</body>
+</html>
