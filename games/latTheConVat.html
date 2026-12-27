@@ -47,6 +47,8 @@ kbd{font:600 .55em system-ui;margin-left:.6em;border:2px solid;border-radius:6px
 .party button{font-size:.6em;padding:.2em 1.2em}
 @media (orientation:portrait){.board{grid-template-columns:1fr;grid-template-rows:auto 1fr}.deck{width:18vh}.big{width:90vw;height:100%}}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="latTheConVat" data-hud="bl"></script>
 </head>
 <body>
 <div id="root">Đang tải trò chơi…</div>
@@ -94,7 +96,7 @@ function App(){
   if(!deck.length){setDone(true);ting(0,880);ting(.15,1100);ting(.3,1320);say('Hoan hô! Cả lớp đã xem hết bộ thẻ rồi!');return}
   hush();
   const c=deck[0];setDeck(deck.slice(1));setCard(c);setN(n+1);
-  swish();ting(.7);
+  swish();ting(.7);GameLimit.turn(6000);
   hold(950,()=>say(c.n+'!'));
  }
  function replay(){

@@ -32,6 +32,8 @@ button{font:inherit;font-size:clamp(28px,5vmin,42px);color:#fff;background:#1f9d
 button:disabled{opacity:.3}
 @keyframes pop{from{transform:scale(0)}}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="hoaNoTrenCay" data-hud="bl" data-start="#go"></script>
 </head>
 <body>
 <svg id="s" preserveAspectRatio="xMidYMax meet"></svg>
@@ -196,7 +198,7 @@ function fruit(i,delay){later(()=>{
 
 /* Pháo hoa */
 function victory(){
- win.classList.add('on');again.disabled=true;later(()=>again.disabled=false,2500);fanfare();
+ win.classList.add('on');GameLimit.turn(8000);again.disabled=true;later(()=>again.disabled=false,2500);fanfare();
  C.width=innerWidth;C.height=innerHeight;let P=[],n=0;
  const boom=()=>{const x=Math.random()*C.width,y=Math.random()*C.height*.7,h=Math.random()*360;for(let k=0;k<70;k++){const a=Math.random()*6.28,v=1+Math.random()*6;P.push({x,y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,c:`hsl(${h+k%3*40},100%,55%)`})}noise(0,.3,300,.6,'lowpass')};
  const step=()=>{

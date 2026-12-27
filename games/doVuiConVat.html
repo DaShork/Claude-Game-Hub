@@ -41,6 +41,8 @@ h1{margin:0;background:var(--panel);border-radius:24px;padding:.2em .6em;font-si
 @keyframes point{50%{translate:0 2vh}}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(360deg) scale(1.6);opacity:0}}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="doVuiConVat" data-hud="bl" data-start=".start button"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -106,7 +108,7 @@ function App(){
     if(solved.current)return;stop();ac&&ac.resume();
     const a=A[ans];
     if(id===ans){
-      solved.current=true;setWon(true);setWrong(null);setStars(s=>s+1);
+      solved.current=true;setWon(true);setWrong(null);setStars(s=>s+1);GameLimit.turn(7000);
       [523,659,784,1047].forEach((f,k)=>tone('triangle',f,f,k*.13,.3,.15));
       const [, , ,type,f1,f2,d,n]=a;
       for(let k=0;k<n;k++)tone(type,f1,f2,.8+k*(d+.08),d);

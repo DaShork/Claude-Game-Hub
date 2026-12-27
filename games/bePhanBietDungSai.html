@@ -31,6 +31,8 @@ main{flex:1;min-height:0;background:#fff;border:6px solid #ffb84d;border-radius:
 .star{position:fixed;pointer-events:none;font-size:5vh;z-index:9}
 #warn{font-size:16px;color:#9c2c0d}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="bePhanBietDungSai" data-hud="bl"></script>
 </head>
 <body>
 <nav>
@@ -149,7 +151,7 @@ function answer(yes){
   if(yes==!!q.ok){
     done=true;flowers++;$('score').textContent=`🌸 ${flowers} bông hoa bé ngoan`;
     const t=(q.ok?'Đúng rồi! ':'Chính xác! ')+q.les;
-    tones([523,659,784,1047],.13);fireworks();card('🎉 '+t,'Tình huống tiếp theo');speak(t);
+    tones([523,659,784,1047],.13);fireworks();card('🎉 '+t,'Tình huống tiếp theo');speak(t);GameLimit.turn(9000);
   }else{
     btn.classList.add('shake');$(q.ok?'yes':'no').classList.add('glow');
     tones([392,330],.2);
