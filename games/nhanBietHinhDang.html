@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bé nhận biết hình dạng đồ chơi</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff3fb;--card:#fffdf6;--ink:#17365d;--sun:#ffd54a;--ok:#2fa866}
+@media(prefers-color-scheme:dark){:root{--bg:#1d3552;--card:#fff8e6}}
+*{box-sizing:border-box;margin:0;font-family:'Baloo 2',system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);height:100vh;height:100dvh;display:flex;flex-direction:column;gap:1.5vh;padding:1.5vh 2vw;overflow:hidden}
+button,a{font-weight:800;color:var(--ink);background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:.2em .7em;font-size:clamp(15px,1.6vw,26px);cursor:pointer;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:5px solid #e8590c}
+nav{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+nav .on,#next{background:var(--sun)}
+#q{display:flex;align-items:center;justify-content:center;gap:2vw;background:var(--card);border-radius:30px;padding:1vh 2vw;text-align:center}
+h1{font-size:clamp(28px,4.6vw,80px);line-height:1.2}
+#say{font-size:clamp(36px,5vw,84px);background:var(--sun);border-radius:50%;width:1.7em;height:1.7em;padding:0;flex:none}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1.5vw;padding-top:6vh}
+@media(max-aspect-ratio:5/4){#grid{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);row-gap:6vh}}
+.c{position:relative;display:flex;flex-direction:column;align-items:center;min-height:0;border-width:6px;border-radius:32px;padding:1vh;transition:transform .4s,opacity .4s}
+.c svg{flex:1;min-height:0;width:100%}
+.c b{font-size:clamp(20px,2.6vw,46px);line-height:1.15}
+.c i{position:absolute;top:6px;left:16px;font-style:normal;font-size:clamp(20px,2.4vw,40px)}
+.win{border-color:var(--ok);z-index:2;animation:win 1.2s ease 2 forwards}
+.no{opacity:.45;animation:shake .6s}
+.hint{animation:glow 1s infinite}
+.hint:after{content:'⬇';position:absolute;top:-7vh;font-size:7vh;color:#e8590c;line-height:1}
+@keyframes win{40%{transform:scale(1.1) rotate(8deg) translateY(-12px)}70%{transform:scale(1.1) rotate(-8deg)}100%{transform:scale(1.06)}}
+@keyframes shake{25%,75%{transform:translateX(-10px)}50%{transform:translateX(10px)}}
+@keyframes glow{50%{box-shadow:0 0 0 14px #ff922b;border-color:#e8590c}}
+#yay{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--sun);border:6px solid #e8590c;border-radius:30px;padding:.2em 1em;font-size:clamp(30px,5vw,80px);font-weight:800;white-space:nowrap;z-index:5;pointer-events:none}
+#start{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-content:center}
+#start button{font-size:clamp(34px,6vw,90px);background:var(--sun)}
+.star{position:fixed;pointer-events:none;z-index:6;font-size:40px}
+#warn{text-align:center;background:#fff0c2;color:#5c3b00;border-radius:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav>
+<span id="modes"></span>
+<button id="next">Câu tiếp theo ▶</button>
+<button tabindex="-1">⭐ <span id="stars">0</span></button>
+<a href="../index.html">🏠 Trang chủ</a>
+</nav>
+<div id="q"><h1></h1><button id="say" aria-label="Đọc lại câu hỏi">🔊</button></div>
+<div id="warn" hidden>Máy chưa có giọng đọc tiếng Việt, cô đọc giúp các bé nhé.</div>
+<main id="grid"></main>
+<div id="yay" hidden>🎉 Hoan hô! Bé giỏi quá! 🎉</div>
+<div id="start"><button>▶ Bắt đầu chơi</button></div>
+<script>
+const $=s=>document.querySelector(s);
+const C=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const R=(x,y,w,h,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${f}" ${e}/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c='#fff',w=5)=>P(d,'none',`stroke="${c}" stroke-width="${w}" stroke-linecap="round"`);
+const ring=(c,w,r=68)=>C(100,100,r,'none',`stroke="${c}" stroke-width="${w}"`);
+const T='M100 18L188 174H12Z';
+// [tên, loại từ khi nói "... này", hình vẽ]
+const toys={
+tron:[
+['Quả bóng',C(100,100,85,'#ef4d4d')+L('M25 60Q100 110 175 60M25 140Q100 90 175 140','#fff',12)],
+['Bánh xe ô tô',C(100,100,85,'#333')+C(100,100,52,'#cfd8dc')+L('M100 55V145M55 100H145','#78909c',10)+C(100,100,16,'#555')],
+['Trống lắc tay',C(100,100,85,'#e8912d')+C(100,100,62,'#ffe8b8')+[0,1,2,3,4,5].map(i=>C(100+74*Math.cos(i*1.047),100+74*Math.sin(i*1.047),9,'#fff')).join('')],
+['Phao bơi',ring('#ff6f91',40)+C(100,100,68,'none','stroke="#fff" stroke-width="40" stroke-dasharray="53 54"')],
+['Đồng hồ tròn',C(100,100,85,'#3c8dde')+C(100,100,68,'#fff')+L('M100 100V55M100 100L132 115','#17365d',9)],
+['Đĩa bay ném',C(100,100,85,'#7b5cd6')+ring('#c5b3ff',10,55)+C(100,100,22,'#ffd54a')],
+['Vòng lắc',ring('#2fa866',18,78)+C(100,100,78,'none','stroke="#ffd54a" stroke-width="18" stroke-dasharray="30 30"')],
+['Bánh donut',ring('#d99a52',56,57)+ring('#f783ac',34,57)+L('M55 70l10 8M135 60l6 12M150 125l-12 5M75 148l12-3M105 40l12 2','#fff',7)],
+['Gương tròn',R(88,140,24,58,'#e8590c')+C(100,82,76,'#f783ac')+C(100,82,56,'#bfe9ff')+L('M68 72Q76 48 98 44')],
+['Cúc áo',C(100,100,85,'#20b2aa')+ring('#99e9e2',8,62)+[[80,80],[120,80],[80,120],[120,120]].map(p=>C(...p,10,'#075e59')).join('')]],
+vuong:[
+['Khối rubik',R(20,20,160,160,'#222')+['e33','fc0','29d','2a5','fff','f80','29d','e33','2a5'].map((c,i)=>R(27+i%3*50,27+(i/3|0)*50,46,46,'#'+c)).join('')],
+['Cái gối',R(20,20,160,160,'#9775fa')+R(40,40,120,120,'none','stroke="#fff" stroke-width="5" stroke-dasharray="10 9"')],
+['Hộp quà',R(20,20,160,160,'#e64980')+R(86,20,28,160,'#ffd54a')+R(20,86,160,28,'#ffd54a')],
+['Khối gỗ',R(20,20,160,160,'#c98b4a')+L('M45 55Q90 40 155 58M45 145Q100 165 155 140','#8d5524')+'<text x="100" y="132" font-size="90" text-anchor="middle" fill="#fff">A</text>'],
+['Khung ảnh',R(20,20,160,160,'#2b8a3e')+R(42,42,116,116,'#d0ebff')+P('M45 155L90 95L120 135L135 118L155 155Z','#69db7c')],
+['Bảng con',R(20,20,160,160,'#a0622d')+R(34,34,132,132,'#24503a')+L('M55 75H130M55 110H110')]],
+tamgiac:[
+['Biển báo',P(T,'#e03131')+P('M100 52L158 154H42Z','#ffd43b')+L('M100 90V122M100 142v1','#222',12)],
+['Mái nhà xếp hình',P(T,'#e8590c')+L('M75 75H125M52 115H148M35 145H165','#ffc9a3')],
+['Thuyền buồm',P('M100 8L180 148H20Z','#339af0')+L('M100 15V150','#17365d',7)+P('M25 156H175L150 190H50Z','#a0622d')],
+['Dưa hấu',P(T,'#2b8a3e')+P('M100 26L171 153H29Z','#fa5252')+L('M100 75v6M75 122v6M125 122v6M100 130v6','#222',9)],
+['Cờ đuôi nheo',L('M25 10V192','#8d5524',10)+P('M30 18L192 80L30 142Z','#f76707')],
+['Mũ sinh nhật',P('M100 18L170 180H30Z','#ae3ec9')+L('M72 90L128 90M52 135L148 135','#ffd54a',10)],
+['Kẻng tam giác',L(T,'#868e96',16)+L('M130 95L185 45','#e8590c',9)]],
+chunhat:[
+['Hộp sữa',R(52,8,96,184,'#4dabf7')+R(52,70,96,70,'#fff')+'<text x="100" y="118" font-size="38" text-anchor="middle" fill="#1864ab">SỮA</text>'],
+['Quyển sách',R(45,10,115,180,'#2f9e44')+R(45,10,20,180,'#1b6b2f')+R(80,40,65,35,'#fff')],
+['Thùng xe tải',R(5,50,190,100,'#fab005')+L('M50 60V140M100 60V140M150 60V140','#e67700')],
+['Cái bàn',R(8,55,184,45,'#b5773a')+R(22,100,18,75,'#8d5524')+R(160,100,18,75,'#8d5524')],
+['Điện thoại đồ chơi',R(50,8,100,184,'#f03e3e')+R(62,28,76,130,'#d0ebff')+R(80,170,40,10,'#fff')]]
+};
+const label={tron:'tròn',vuong:'vuông',tamgiac:'tam giác',chunhat:'chữ nhật'};
+let mode='tron',items=[],deck=[],turn=0,done=false,stars=0,ac,timer;
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const find=n=>{for(const s in toys){const t=toys[s].find(t=>t[0]===n);if(t)return{s,n,d:t[1]}}};
+// 4 lượt tròn đầu theo đúng giáo án
+const fixed=[['Quả bóng','Khối rubik','Biển báo','Hộp sữa'],['Bánh xe ô tô','Cái gối','Mái nhà xếp hình','Quyển sách'],['Trống lắc tay','Hộp quà','Thuyền buồm','Thùng xe tải'],['Phao bơi','Khối gỗ','Dưa hấu','Cái bàn']];
+function speak(text){
+ if(!window.speechSynthesis){$('#warn').hidden=false;return}
+ speechSynthesis.cancel();
+ const vs=speechSynthesis.getVoices(),v=vs.find(v=>/^vi/i.test(v.lang));
+ if(vs.length&&!v){$('#warn').hidden=false;return}
+ $('#warn').hidden=true;
+ const u=new SpeechSynthesisUtterance(text);u.lang='vi-VN';if(v)u.voice=v;u.rate=.8;u.pitch=1.1;
+ speechSynthesis.speak(u);
+}
+function tone(notes,vol){
+ try{ac=ac||new AudioContext();ac.resume();
+ notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.14;
+ o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.36)})}catch(e){}
+}
+const question=()=>`Chọn món đồ chơi có hình ${label[mode]}`;
+const ask=()=>speak(question());
+function next(){
+ clearTimeout(timer);done=false;$('#yay').hidden=true;
+ const f=mode==='tron'&&fixed[turn];
+ if(f)items=mix(f.map(find));
+ else{
+  if(!deck.length)deck=mix(toys[mode].filter((t,i)=>!(mode==='tron'&&turn===4&&i<4)).map(t=>t[0]));
+  items=mix([find(deck.pop()),...Object.keys(toys).filter(s=>s!==mode).map(s=>find(mix(toys[s])[0][0]))]);
+ }
+ turn++;
+ $('h1').textContent=question();
+ $('#grid').replaceChildren(...items.map((it,i)=>{
+  const b=document.createElement('button');b.className='c';
+  b.innerHTML=`<i>${i+1}</i><svg viewBox="0 0 200 200" aria-hidden="true">${it.d}</svg><b>${it.n}</b>`;
+  b.onclick=()=>pick(b,i);return b}));
+}
+function pick(b,i){
+ if(done)return;
+ const it=items[i],k=items.findIndex(x=>x.s===mode),ok=items[k],good=$('#grid').children[k];
+ if(i===k){
+  done=true;good.classList.remove('hint');good.classList.add('win');
+  $('#stars').textContent=++stars;$('#yay').hidden=false;timer=setTimeout(()=>$('#yay').hidden=true,3500);
+  tone([523,659,784,1047],.2);fireworks(good);
+  speak(`Hoan hô! ${ok.n} có hình ${label[mode]}, bé chọn đúng rồi!`);
+ }else{
+  b.classList.add('no');good.classList.add('hint');tone([392,330],.08);
+  speak(`Chưa đúng rồi, ${it.n.toLowerCase()} này có hình ${label[it.s]}. Món đồ chơi hình ${label[mode]} là ${ok.n.toLowerCase()} ở ô số ${k+1} cơ, mình chọn lại nhé!`);
+ }
+}
+function fireworks(el){
+ const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+ for(let i=0;i<50;i++){const s=document.createElement('span');s.className='star';s.textContent='★';
+  s.style.cssText=`left:${x}px;top:${y}px;color:hsl(${Math.random()*360} 95% 55%)`;document.body.append(s);
+  const a=Math.random()*6.28,d=150+Math.random()*350;
+  s.animate([{transform:'scale(.3)'},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(360deg) scale(1.3)`,opacity:0}],{duration:1400+Math.random()*700,easing:'ease-out'}).onfinish=()=>s.remove();
+ }
+}
+function setMode(m){mode=m;deck=[];turn=0;next();ask()}
+[['tron','● Hình tròn'],['vuong','■ Hình vuông'],['tamgiac','▲ Tam giác']].forEach(([m,t])=>{
+ const b=document.createElement('button');b.textContent=t;b.style.marginRight='6px';if(m===mode)b.className='on';
+ b.onclick=()=>{document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));setMode(m)};
+ $('#modes').append(b)});
+const forward=()=>{next();ask()};
+$('#next').onclick=forward;$('#say').onclick=ask;
+$('#start button').onclick=()=>{$('#start').hidden=true;tone([660],.1);ask()};
+const keys=e=>e.code==='Space'||e.code==='ArrowRight';
+addEventListener('keydown',e=>{if(!keys(e)||!$('#start').hidden)return;e.preventDefault();if(!e.repeat)forward()});
+addEventListener('keyup',e=>{if(keys(e)&&$('#start').hidden)e.preventDefault()});
+window.speechSynthesis?.getVoices();
+next();
+</script>
+</body>
+</html>
