@@ -37,7 +37,9 @@ button.on{background:#17324d;color:#fff}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(360deg);opacity:0}}
 .start{position:absolute;inset:0;z-index:30;background:#cdeeffee;display:grid;place-content:center}
 .start button{font-size:8vh;box-shadow:0 1.2vh 0 #8fbdd8}
-</style></head><body><div id="root"></div>
+</style><script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="phanLoaiConVat" data-hud="bl" data-start=".start button"></script>
+</head><body><div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>
@@ -76,7 +78,7 @@ function Game({set,onStar}){
  const down=(e,i)=>{const it=items.current[i];if(it.gone||it.dx!==null)return;const el=els.current[i],r=el.getBoundingClientRect();el.setPointerCapture(e.pointerId);el.classList.remove("back");el.classList.add("drag");it.dx=r.left;it.dy=r.top;drags.current.set(e.pointerId,{i,ox:e.clientX-r.left,oy:e.clientY-r.top,y0:e.clientY});place(i)};
  const release=(id,i)=>{const it=items.current[i],el=els.current[i];drags.current.delete(id);el.classList.remove("drag");el.classList.add("back");it.dx=null;place(i);later(()=>el.classList.remove("back"),950)};
  const drop=(id,i)=>{const it=items.current[i],s=S.current,cx=it.dx+s/2,cy=it.dy+s/2,chosen=cx<innerWidth/2?0:1,right=SETS[set].side(it.a),text=SETS[set].bins[right][2];
-  if(chosen===right){drags.current.delete(id);it.gone=true;it.dx=null;els.current[i].classList.remove("drag");wrong.current.delete(i);tone([880,1320,1760],.25,.1);burst(cx,cy);onStar();say(`Hoan hô! Con ${it.a.name} ${text}`,.95);redraw();
+  if(chosen===right){drags.current.delete(id);it.gone=true;it.dx=null;els.current[i].classList.remove("drag");wrong.current.delete(i);tone([880,1320,1760],.25,.1);burst(cx,cy);onStar();GameLimit.turn(4000);say(`Hoan hô! Con ${it.a.name} ${text}`,.95);redraw();
    later(()=>{it.a=pick(set,items.current.map(x=>x.a.name));it.gone=false;redraw()},1800)}
   else{wrong.current.set(i,right);it.x=Math.max(0,Math.min(it.x,innerWidth-s));release(id,i);tone([440,370],.12,.22);say(`Chưa đúng rồi, con ${it.a.name} ${text}, bé kéo vào ô bên ${right?"phải":"trái"} nhé`,.75);redraw()}};
  const move=e=>{const d=drags.current.get(e.pointerId);if(!d)return;const it=items.current[d.i];it.dx=e.clientX-d.ox;it.dy=e.clientY-d.oy;place(d.i);

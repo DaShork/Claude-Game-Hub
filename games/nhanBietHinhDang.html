@@ -37,6 +37,8 @@ h1{font-size:clamp(28px,4.6vw,80px);line-height:1.2}
 #warn{text-align:center;background:#fff0c2;color:#5c3b00;border-radius:10px}
 [hidden]{display:none!important}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="nhanBietHinhDang" data-hud="bl" data-start="#start button"></script>
 </head>
 <body>
 <nav>
@@ -137,7 +139,7 @@ function pick(b,i){
  if(i===k){
   done=true;good.classList.remove('hint');good.classList.add('win');
   $('#stars').textContent=++stars;$('#yay').hidden=false;timer=setTimeout(()=>$('#yay').hidden=true,3500);
-  tone([523,659,784,1047],.2);fireworks(good);
+  tone([523,659,784,1047],.2);fireworks(good);GameLimit.turn(5000);
   speak(`Hoan hô! ${ok.n} có hình ${label[mode]}, bé chọn đúng rồi!`);
  }else{
   b.classList.add('no');good.classList.add('hint');tone([392,330],.08);

@@ -34,6 +34,8 @@ button:focus-visible{outline:4px solid #ffd000}
 @keyframes tw{from{transform:scale(.3) rotate(0);opacity:.3}to{transform:scale(1.3) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.box,.star{animation:none}}
 </style>
+<script src="../shared/limit-config.js"></script>
+<script src="../shared/limit.js" data-game="vongQuayNhanBiet" data-hud="bl"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -107,7 +109,7 @@ function spin(){
  const step=t=>{t0=t0||t;const k=Math.min((t-t0)/5500,1),x=from+(to-from)*(1-Math.pow(1-k,3.5));rot.current=x;
   wheel.current.style.transform=`rotate(${x}deg)`;
   const s=Math.floor(((360-x%360)%360)/a);if(s!==seg){seg=s;tone(900,.04)}
-  if(k<1)raf.current=requestAnimationFrame(step);else{setLit(w);cheer();timer.current=setTimeout(()=>{const it=items[w];setWin(it);if(!viVoice())setNote('Máy chưa thấy giọng đọc tiếng Việt. Cô hãy đọc to giúp các bé, hoặc cài giọng tiếng Việt cho máy.');say(it)},900)}};
+  if(k<1)raf.current=requestAnimationFrame(step);else{setLit(w);cheer();timer.current=setTimeout(()=>{const it=items[w];setWin(it);if(!viVoice())setNote('Máy chưa thấy giọng đọc tiếng Việt. Cô hãy đọc to giúp các bé, hoặc cài giọng tiếng Việt cho máy.');say(it);GameLimit.turn(5000)},900)}};
  raf.current=requestAnimationFrame(step);
 }
 act.current=()=>win?close():spin();
